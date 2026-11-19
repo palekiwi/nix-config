@@ -1,16 +1,15 @@
 {
   pkgs,
   config,
-  lib,
   ...
 }:
 
 {
+  imports = [ ./repos ];
+
   home.packages = with pkgs; [ sesh ];
 
-  home.file."${config.xdg.configHome}/sesh/sesh.toml" = {
-    text = lib.replaceStrings [ ''name = "palekiwi"'' ] [ ''name = "palekiwi-legacy"'' ] (
-      builtins.readFile ../../config/sesh/sesh.toml
-    );
-  };
+  palekiwi.repos.entries.palekiwi.sesh.name = "palekiwi-legacy";
+
+  xdg.configFile."sesh/sesh.toml".source = config.palekiwi.repos.seshToml;
 }

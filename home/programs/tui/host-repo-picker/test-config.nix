@@ -29,6 +29,7 @@ let
         ../../../../vm/agent/tmux.nix
         {
           options = {
+            assertions = pkgs.lib.mkOption { type = pkgs.lib.types.listOf pkgs.lib.types.attrs; };
             programs.tmux = pkgs.lib.mkOption { type = pkgs.lib.types.attrs; };
             environment.systemPackages = pkgs.lib.mkOption {
               type = pkgs.lib.types.listOf pkgs.lib.types.package;
@@ -59,7 +60,11 @@ pkgs.linkFarm "host-repo-picker-test-config" [
   }
   {
     name = "sesh.toml";
-    path = home.config.home.file."/home/picker-test/.config/sesh/sesh.toml".source;
+    path = home.config.xdg.configFile."sesh/sesh.toml".source;
+  }
+  {
+    name = "vm-sesh.toml";
+    path = vm.palekiwi.repos.seshToml;
   }
   {
     name = "status";

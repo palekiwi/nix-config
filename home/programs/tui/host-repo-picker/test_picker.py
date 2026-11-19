@@ -28,11 +28,14 @@ def picker_result(result):
 
 
 class ConfigTests(unittest.TestCase):
+    @unittest.skipUnless(
+        os.environ.get("HOST_PICKER_TEST_CONFIG"), "build test-config.nix first"
+    )
     def test_shipped_config(self):
-        config = Path(__file__).parents[3] / "config/tmux/repos.toml"
+        config = Path(os.environ["HOST_PICKER_TEST_CONFIG"]) / "repos.toml"
         with patch.dict(os.environ, {"HOME": "/tmp/picker-home"}):
             repos = load_repos(config)
-        self.assertEqual(len(repos), 8)
+        self.assertEqual(len(repos), 11)
         paths = {repo.identity: str(repo.path) for repo in repos}
         self.assertEqual(
             paths,
@@ -45,6 +48,9 @@ class ConfigTests(unittest.TestCase):
                 "spabreaks/spabreaks": "/tmp/picker-home/code/spabreaks/spabreaks",
                 "spabreaks/voucher-portal": "/tmp/picker-home/code/spabreaks/voucher-portal",
                 "spabreaks/my-account": "/tmp/picker-home/code/spabreaks/my-account",
+                "spabreaks/agent-sandbox": "/tmp/picker-home/code/spabreaks/agent-sandbox",
+                "spabreaks/spabreaks-org": "/tmp/picker-home/code/spabreaks/spabreaks-org",
+                "spabreaks/data-mcp": "/tmp/picker-home/code/spabreaks/data-mcp",
             },
         )
 
@@ -278,7 +284,7 @@ class ServerTests(unittest.TestCase):
         host_sesh = (artifact / "sesh.toml").read_text()
         self.assertIn('name = "palekiwi-legacy"', host_sesh)
         self.assertNotIn('name = "palekiwi"', host_sesh)
-        shared_sesh = (Path(__file__).parents[3] / "config/sesh/sesh.toml").read_text()
+        shared_sesh = (artifact / "vm-sesh.toml").read_text()
         self.assertIn('name = "palekiwi"', shared_sesh)
         self.tmux.run("source-file", str(artifact / "tmux.conf"))
         binding = self.tmux.run("list-keys", "-T", "root", "C-f")

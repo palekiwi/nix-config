@@ -1,4 +1,4 @@
-{ pkgs, inputs, ... }:
+{ config, pkgs, inputs, ... }:
 let
   cp = inputs.cue-platform.packages.${pkgs.stdenv.hostPlatform.system};
   shared = import ../../home/programs/tui/tmux-config.nix {
@@ -8,6 +8,8 @@ let
   picker = "${cp.tmux-window-picker}/bin/tmux-window-picker";
 in
 {
+  imports = [ ../../home/programs/tui/repos ];
+
   programs.tmux = {
     enable = true;
     plugins = shared.plugins;
@@ -34,6 +36,6 @@ in
 
   systemd.tmpfiles.rules = [
     "d /home/pl/.config/sesh 0755 pl users -"
-    "L+ /home/pl/.config/sesh/sesh.toml - - - - ${../../home/config/sesh/sesh.toml}"
+    "L+ /home/pl/.config/sesh/sesh.toml - - - - ${config.palekiwi.repos.seshToml}"
   ];
 }

@@ -1,4 +1,9 @@
-{ pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 
 let
   picker = import ./host-repo-picker { inherit pkgs; };
@@ -9,12 +14,14 @@ let
   };
 in
 {
+  imports = [ ./repos ];
+
   home.packages = [
     pkgs.tmux
     picker
   ]
   ++ shared.packages;
-  xdg.configFile."tmux/repos.toml".source = ../../config/tmux/repos.toml;
+  xdg.configFile."tmux/repos.toml".source = config.palekiwi.repos.reposToml;
 
   programs.tmux = {
     baseIndex = 1;
