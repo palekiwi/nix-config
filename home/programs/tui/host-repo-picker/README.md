@@ -76,10 +76,11 @@ layout retain the default 40/24-character branch and base caps.
 ## Binding order and deployment
 
 **Super+Ctrl+Return** runs `host-repo-picker --desktop --group spabreaks`;
-**Super+Shift+Return** runs `host-repo-picker --desktop --group palekiwi`.
+**Super+Alt+Return** runs `host-repo-picker --desktop --group palekiwi`.
 Each desktop picker contains only that workspace's repos, with no toggle.
 The redundant Super+Ctrl+Space, Space trial launcher is removed.
-**Super+Return** still opens the VM launcher, unchanged.
+**Super+Shift+Return** opens the VM launcher; **Super+Return** opens
+tmux-scratch.
 Both host shortcuts use `rofi -dmenu` with the same repository config,
 formatting and creation/reuse backend as C-f's Repos mode. They work without a running tmux server and create
 only the selected repo shell, not a bootstrap window. Cancellation never
@@ -93,10 +94,8 @@ rather than risk focusing an unrelated window. Existing unrelated clients
 are never switched. This desktop path requires X11/wmctrl; those tools,
 rofi, kitty and notifications are packaged dependencies.
 
-Host Home Manager generates a `palekiwi-legacy` sesh entry from the shared
-source; the VM continues reading the unchanged original `palekiwi` entry.
-The old host Super+Ctrl+Space, t, n chord now opens `palekiwi-legacy`.
-Other chord-layer bindings remain unchanged. Host extraConfig
+Host and VM sesh configs are generated from the shared repos registry
+(`home/programs/tui/repos`). Other chord-layer bindings remain unchanged. Host extraConfig
 uses `mkAfter` so C-f and prefix-w override earlier normal definitions.
 Home Manager loads plugins before extraConfig. `run-shell` expands the
 calling client before launching the popup; popup shell commands do not
@@ -246,9 +245,9 @@ focus and fresh-boot keyboard behavior still require operator QA.
 - C-f in an unrelated session lists its existing windows, with no toggle or
   hint and no access to another workspace's repos.
 - From a fresh boot, Super+Ctrl+Return lists only Spabreaks repos;
-  Super+Shift+Return lists only Palekiwi repos. Check aligned repo/path
+  Super+Alt+Return lists only Palekiwi repos. Check aligned repo/path
   columns, workspace prompts and abbreviated home paths. Escape creates no
-  terminal/session. Super+Return still opens the VM launcher.
+  terminal/session. Super+Shift+Return opens the VM launcher.
 - Select a repo: correct plain-named session, correct directory, plain shell.
 - Reselect from desktop: focus its verified terminal or attach a new kitty,
   preserving its repo process and leaving unrelated terminals untouched.
@@ -256,5 +255,4 @@ focus and fresh-boot keyboard behavior still require operator QA.
 - Rename a managed window: reselect still finds it, status shows index/repo.
 - Escape/Ctrl-c leaves the session/window set unchanged.
 - An unavailable repo reports its missing path without a broken session.
-- Prefix-w opens native window tree; the original host workflow remains
-  available as `palekiwi-legacy`. VM `palekiwi` and bindings are unchanged.
+- Prefix-w opens native window tree. VM bindings are unchanged.

@@ -269,21 +269,21 @@ class ServerTests(unittest.TestCase):
         self.assertNotIn("super + control + space; space", sxhkd)
         self.assertRegex(
             sxhkd,
-            r"super \+ Return \+ control\n\s+.*host-repo-picker --desktop --group spabreaks",
+            r"super \+ control \+ Return\n\s+.*host-repo-picker --desktop --group spabreaks",
         )
         self.assertRegex(
             sxhkd,
-            r"super \+ Return \+ shift\n\s+.*host-repo-picker --desktop --group palekiwi",
+            r"super \+ alt \+ Return\n\s+.*host-repo-picker --desktop --group palekiwi",
         )
         self.assertRegex(
             sxhkd,
-            r"super \+ Return\n\s+dmenu_remote_tmux agent-vm --prefix agent --tmux",
+            r"super \+ shift \+ Return\n\s+dmenu_remote_tmux agent-vm --prefix agent\n",
         )
-        self.assertIn("switchToSession palekiwi-legacy", sxhkd)
+        self.assertIn("switchToSession palekiwi\n", sxhkd)
         self.assertIn("switchToAgentSession palekiwi", sxhkd)
         host_sesh = (artifact / "sesh.toml").read_text()
-        self.assertIn('name = "palekiwi-legacy"', host_sesh)
-        self.assertNotIn('name = "palekiwi"', host_sesh)
+        self.assertIn('name = "palekiwi"', host_sesh)
+        self.assertNotIn("palekiwi-legacy", host_sesh)
         shared_sesh = (artifact / "vm-sesh.toml").read_text()
         self.assertIn('name = "palekiwi"', shared_sesh)
         self.tmux.run("source-file", str(artifact / "tmux.conf"))

@@ -99,7 +99,7 @@ in
       "super + l + control" = "dmenu_activity_log --pr";
 
       "super + control + space; t; e" = "${switchToSession} cue";
-      "super + control + space; t; n" = "${switchToSession} palekiwi-legacy";
+      "super + control + space; t; n" = "${switchToSession} palekiwi";
       "super + control + space; t; v" = "${switchToSession} cue-nvim";
       "super + control + space; t; t" = "${switchToSession} cast";
       "super + control + space; t; u" = "${switchToSession} cue-platform";
