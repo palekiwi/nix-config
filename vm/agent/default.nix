@@ -4,10 +4,16 @@
     ../../users/pl/default.nix
     ./nvim.nix
     ./cue-platform.nix
+    ./claude-code.nix
+    ./supervisor.nix
     ./tmux.nix
     ./proxy.nix
     ./git-hooks.nix
+    ./9router.nix
+    ./headroom.nix
     ./shell.nix
+    ./agent-nats.nix
+    ./github-service.nix
     ../../modules/machine-role.nix
   ];
 

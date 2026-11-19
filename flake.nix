@@ -26,6 +26,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     cue-platform.url = "github:palekiwi-labs/cue-platform/dev";
+    llm-agents.url = "github:numtide/llm-agents.nix";
     git-pr-sync = {
       url = "github:palekiwi-labs/git-pr-sync";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -81,6 +82,7 @@
             ./modules/agent-microvm.nix
             ./modules/agent-egress-proxy
             ./modules/agent-speech-guard.nix
+            ./modules/agent-nats
             inputs.microvm.nixosModules.host
             inputs.notifications-server.nixosModules.default
             inputs.cue.nixosModules.acuity
@@ -149,11 +151,18 @@
 
       checks.x86_64-linux = {
         local-tts = self.packages.x86_64-linux.local-tts;
+        github-service = import ./vm/agent/test-github-service.nix { flake = self; };
+        supervisor = pkgs.writeText "supervisor-check.json" (
+          builtins.unsafeDiscardStringContext (
+            builtins.toJSON (import ./vm/agent/test-supervisor.nix { flake = self; })
+          )
+        );
         speech-bridge = pkgs.writeText "speech-bridge-check.json" (
           builtins.unsafeDiscardStringContext (
             builtins.toJSON (import ./hosts/pale/test-speech-bridge.nix { flake = self; })
           )
         );
+        agent-nats-nixos = pkgs.testers.runNixOSTest (import ./hosts/pale/test-agent-nats-nixos.nix);
       };
 
       devShells.x86_64-linux.default = pkgs.mkShell {

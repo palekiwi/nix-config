@@ -7,6 +7,8 @@ import socketserver
 import subprocess
 import sys
 import threading
+import time
+import uuid
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -14,6 +16,9 @@ import http_engine
 
 IP_FREEBIND = getattr(socket, "IP_FREEBIND", 15)
 MAX_BODY = 8192
+VOICES = frozenset(
+    ("af_bella", "af_heart", "af_jessica", "af_sky", "bf_isabella", "am_echo")
+)
 
 
 class Stale(Exception):
@@ -48,8 +53,12 @@ class Sink:
 
     def writeframesraw(self, data):
         if self.player is None:
-            self.player = self.bridge.start_player(self.generation)
+            self.player, padding = self.bridge.start_player(self.generation)
+        else:
+            padding = b""
         try:
+            if padding:
+                self.player.stdin.write(padding)
             self.player.stdin.write(data)
             self.player.stdin.flush()
         except (BrokenPipeError, ValueError):
@@ -78,11 +87,25 @@ class Sink:
 class Bridge:
     """Queue of sentences spoken one at a time, cancellable by stop()."""
 
-    def __init__(self, synthesize, command, max_queue):
+    def __init__(
+        self,
+        synthesize,
+        command,
+        max_queue,
+        leading_silence_ms=0,
+        voice="af_bella",
+    ):
+        if not isinstance(voice, str) or not voice:
+            raise ValueError("default voice must be a nonempty string")
+        self.voice = voice
+        self.voices = VOICES | {voice}
         self.synthesize = synthesize
         self.command = command
         self.max_queue = max_queue
-        self.lock = threading.Lock()
+        if not 0 <= leading_silence_ms <= 2000:
+            raise ValueError("leading silence must be between 0 and 2000 ms")
+        self.leading_silence = bytes(48 * leading_silence_ms)
+        self.lock = threading.RLock()
         self.ready = threading.Condition(self.lock)
         self.queue = deque()
         self.generation = 0
@@ -90,17 +113,136 @@ class Bridge:
         self.socket = None
         self.speaking = False
         self.closed = False
+        self.current = None
+        self.retired = deque(maxlen=1024)
+        self.holds = {}
+        self.emit = lambda subject, body: None
+
+    def event(self, kind, reason=None, utterance=None):
+        body = dict(utterance or self.current or {})
+        if reason:
+            body["reason"] = reason
+        self.emit(f"speech.evt.{kind}", body)
+
+    def held(self):
+        now = time.monotonic()
+        self.holds = {key: end for key, end in self.holds.items() if end > now}
+        return bool(self.holds)
+
+    def retire(self):
+        if self.current:
+            self.retired.append(self.current["utt"])
+            self.current = None
+
+    def reject(self, body, reason):
+        self.event(
+            "rejected",
+            reason,
+            {key: body[key] for key in ("utt", "origin", "sid") if key in body},
+        )
+        return False
+
+    def intent(self, body, max_chars):
+        with self.lock:
+            utt, seq, final, text, origin = (
+                body.get(key) for key in ("utt", "seq", "final", "text", "origin")
+            )
+            if (
+                not isinstance(utt, str)
+                or not 0 < len(utt) <= 128
+                or type(seq) is not int
+                or seq < 0
+                or type(final) is not bool
+                or not isinstance(text, str)
+                or len(text) > max_chars
+                or not isinstance(origin, str)
+                or not 0 < len(origin) <= 128
+                or ("sid" in body and not isinstance(body["sid"], str))
+                or (not text.strip() and not final)
+                or ("voice" in body and not isinstance(body["voice"], str))
+            ):
+                return self.reject({}, "invalid")
+            voice = body.get("voice", self.voice)
+            if voice not in self.voices:
+                return self.reject(body, "voice")
+            if utt in self.retired:
+                return self.reject(body, "stale")
+            if self.held():
+                self.retired.append(utt)
+                return self.reject(body, "held")
+            same = self.current and self.current["utt"] == utt
+            if seq != (self.next_seq if same else 0):
+                return self.reject(body, "sequence")
+            if same and (self.final or origin != self.current["origin"]):
+                return self.reject(body, "finalized" if self.final else "origin")
+            if same and voice != self.current["voice"]:
+                return self.reject(body, "voice")
+            if same and len(self.queue) >= self.max_queue:
+                return self.reject(body, "queue_full")
+            if not same:
+                self.stop("replaced")
+                self.current = {
+                    key: body[key] for key in ("utt", "origin", "sid") if key in body
+                }
+                self.current["voice"] = voice
+                self.source = "nats"
+                self.next_seq = 0
+                self.final = False
+                self.started = False
+            self.next_seq += 1
+            self.final = final
+            if text.strip():
+                self.queue.append((self.generation, text, voice))
+                self.ready.notify()
+            self.complete()
+            return True
+
+    def complete(self):
+        if self.current and self.final and not self.queue and not self.speaking:
+            self.event("finished")
+            self.retire()
+
+    def hold(self, identity, ttl):
+        if not isinstance(identity, str) or not 0 < len(identity) <= 128:
+            raise ValueError("invalid hold id")
+        if type(ttl) not in (int, float) or not 0 < ttl <= 300:
+            raise ValueError("invalid hold ttl")
+        with self.lock:
+            self.holds[identity] = time.monotonic() + ttl
+            self.stop("held")
+
+    def release(self, identity):
+        if not isinstance(identity, str):
+            raise ValueError("invalid hold id")
+        with self.lock:
+            self.holds.pop(identity, None)
 
     def say(self, text):
         with self.lock:
+            if self.held():
+                return self.reject({"origin": "http"}, "held")
+            if self.current and self.source != "http":
+                self.stop("replaced")
             if len(self.queue) >= self.max_queue:
                 return False
-            self.queue.append((self.generation, text))
+            if not self.current:
+                self.current = {
+                    "utt": str(uuid.uuid4()),
+                    "origin": "http",
+                    "voice": self.voice,
+                }
+                self.source = "http"
+                self.final = True
+                self.started = False
+            self.queue.append((self.generation, text, self.voice))
             self.ready.notify()
             return True
 
-    def stop(self):
+    def stop(self, reason="requested"):
         with self.lock:
+            if self.current:
+                self.event("stopped", reason)
+                self.retire()
             self.generation += 1
             self.queue.clear()
             if self.player is not None:
@@ -119,7 +261,13 @@ class Bridge:
 
     def health(self):
         with self.lock:
-            return {"queued": len(self.queue), "speaking": self.speaking}
+            return {
+                "queued": len(self.queue),
+                "speaking": self.speaking,
+                "active": self.current is not None,
+                "utterance": self.current,
+                "held": self.held(),
+            }
 
     def check(self, generation):
         with self.lock:
@@ -144,13 +292,19 @@ class Bridge:
     def start_player(self, generation):
         player = self.spawn()
         with self.lock:
-            if generation == self.generation:
+            valid = generation == self.generation
+            first = valid and self.current and not self.started
+            if valid:
                 self.player = player
-                return player
-        player.kill()
-        player.stdin.close()
-        player.wait()
-        raise Stale()
+                if first:
+                    self.started = True
+                    self.event("started")
+        if not valid:
+            player.kill()
+            player.stdin.close()
+            player.wait()
+            raise Stale()
+        return player, self.leading_silence if first else b""
 
     def run(self):
         while True:
@@ -159,25 +313,36 @@ class Bridge:
                     self.ready.wait()
                 if self.closed:
                     return
-                generation, text = self.queue.popleft()
+                generation, text, voice = self.queue.popleft()
                 self.speaking = True
+            success = False
             try:
-                self.speak(generation, text)
+                success = self.speak(generation, text, voice)
             finally:
                 with self.lock:
                     self.player = None
                     self.socket = None
                     self.speaking = False
+                    if (
+                        not success
+                        and generation == self.generation
+                        and self.source == "nats"
+                    ):
+                        self.stop("failed")
+                    self.complete()
 
-    def speak(self, generation, text):
+    def speak(self, generation, text, voice):
         sink = Sink(self, generation)
         try:
             self.check(generation)
-            self.synthesize(text, sink, lambda sock: self.connected(generation, sock))
+            self.synthesize(
+                text, sink, lambda sock: self.connected(generation, sock), voice
+            )
             code = sink.finish()
             self.check(generation)
             if code:
                 log(f"player exited with status {code}")
+            return code == 0
         except Stale:
             sink.abandon()
         except Exception as error:
@@ -316,6 +481,7 @@ class Server(ThreadingHTTPServer):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Speak text sent over HTTP.")
+    parser.add_argument("--nats-url")
     parser.add_argument("--host", required=True)
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--voice", default="af_bella")
@@ -323,16 +489,27 @@ def main(argv=None):
     parser.add_argument("--volume", default=os.environ.get("SPEAK_VOLUME", "1"))
     parser.add_argument("--max-chars", type=int, default=1000)
     parser.add_argument("--max-queue", type=int, default=64)
+    parser.add_argument("--leading-silence-ms", type=int, default=0)
     parser.add_argument("--player", default=os.environ.get("SPEAK_PLAYER", "pw-play"))
     parser.add_argument("--target", default=os.environ.get("SPEAK_TARGET", ""))
     args = parser.parse_args(argv)
 
-    def synthesize(text, sink, on_connect):
-        http_engine.generate(text, sink, args.voice, args.speed, on_connect)
+    def synthesize(text, sink, on_connect, voice):
+        http_engine.generate(text, sink, voice, args.speed, on_connect)
 
     bridge = Bridge(
-        synthesize, player_command(args.player, args.volume, args.target), args.max_queue
+        synthesize,
+        player_command(args.player, args.volume, args.target),
+        args.max_queue,
+        args.leading_silence_ms,
+        args.voice,
     )
+    transport = None
+    if args.nats_url:
+        from speech_nats import Transport
+
+        transport = Transport(bridge, args.nats_url, args.max_chars)
+        transport.start()
     worker = threading.Thread(target=bridge.run, daemon=True)
     worker.start()
     server = Server((args.host, args.port), bridge, args.max_chars)
@@ -347,6 +524,8 @@ def main(argv=None):
         server.serve_forever()
     finally:
         bridge.close()
+        if transport:
+            transport.close()
         server.server_close()
         worker.join(timeout=2)
     return 0

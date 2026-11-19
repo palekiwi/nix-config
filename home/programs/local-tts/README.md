@@ -49,7 +49,38 @@ stdin/file/clipboard to keep it out of the CLI's own argument list as well.
 Errors/verbose diagnostics may contain content; do not treat this as a
 secret-input facility.
 
-## Desktop clipboard toggle
+## Unified NATS clipboard toggle on pale
+
+With `bridge.enable` and `bridge.natsUrl` set (as on pale), **Ctrl+Pause**
+queries `speech.query.state`. Active speech from any source is stopped via
+`speech.intent.stop`; otherwise clipboard text is cleaned and published in
+contiguous `speech.intent.say` chunks with a fresh utterance ID. Each chunk
+awaits acceptance. A runtime lock serializes local key presses. There is no
+separate clipboard-speech user unit on pale, and no audio fallback on NATS
+failure. Errors go to sxhkd stderr. Empty clipboard is a no-op. Very large
+input may fill the bridge queue: rejection is visible and Ctrl+Pause can
+stop the partial utterance. Query/stop is not atomic against other sources.
+
+Activate both NixOS (firewall) and Home Manager (bridge, package, bindings):
+
+```sh
+sudo nixos-rebuild switch --flake .#pale
+home-manager switch --flake './home#pl@pale'
+systemctl --user restart speech-bridge.service sxhkd.service
+```
+
+From a clean host feature checkout, first `git fetch vm`, compare
+`HEAD...vm/feat/agent-nats` for divergence, then fast-forward only when safe.
+Do not reset host work or deploy from the guest.
+
+Host QA: start clipboard speech, stop before/during audio, let it finish and
+start again; try empty clipboard, NATS down, active holds, and rapid presses.
+Confirm clipboard replaces/stops agent speech, and direct HTTP emergency
+stop works with NATS down. Verify Ctrl+Shift+Pause is delivered physically
+and neither shortcut triggers Handy. Manual recovery:
+`systemctl --user restart speech-bridge.service`.
+
+## Legacy standalone clipboard toggle (without NATS bridge)
 
 sxhkd binds **Ctrl+Pause** to `clipboard-speech-toggle` when
 `programs.local-tts.enable` is true. The command resolves through the desktop
@@ -187,8 +218,17 @@ restarted on failure). It listens on `10.77.0.1:8881` with `IP_FREEBIND`, so
 it starts before the agent VM's tap device exists and survives VM restarts.
 Address and port live once in `bridge-endpoint.nix`, read by both the user
 service and the NixOS `agent-speech-guard` firewall chain, which accepts the
-port only from `10.77.0.2` on `vm-agent` and drops everything else,
-including host-local and LAN callers.
+port from `10.77.0.2` on `vm-agent`, and from host-local loopback traffic
+whose source and destination are `10.77.0.1`. Everything else, including
+LAN traffic, is dropped. This deliberately trusts host-local clients for
+all bridge HTTP endpoints; it does not expose a new listening address.
+
+**Ctrl+Shift+Pause** runs `speech-emergency-stop`, a direct HTTP `/stop`
+with proxies disabled and a two-second timeout, independent of NATS. No
+conflicting configured binding was found; physical key delivery and Handy
+modifier handling still need host QA. Second-tier recovery is manually
+`systemctl --user restart speech-bridge.service`; this loses in-memory
+holds and retired IDs, so do not use it as an automatic fallback.
 
 ```sh
 curl -X POST -d '{"text": "Hello from the VM."}' http://10.77.0.1:8881/say
@@ -207,10 +247,157 @@ curl http://10.77.0.1:8881/health
 
 Each sentence streams from the resident Kokoro server into its own `pw-play`
 with the same stream properties and gain as `speak`; short gaps between
-sentences are expected. Voice and speed are module options
-(`bridge.voice`, `bridge.speed`), never caller choices. Kokoro failures drop
+sentences are expected. Speed (`bridge.speed`) is never a caller choice.
+HTTP `/say` always uses the default voice (`bridge.voice`); NATS utterances
+may select another (see below). Kokoro failures drop
 the sentence and are logged without its text in
 `journalctl --user -u speech-bridge.service`.
+
+### Diagnosing clipped opening words
+
+NATS replacement cancels the prior owner, but does not trim the new text.
+The bridge still opens a player lazily on the first PCM bytes, once per
+sentence, just as before NATS. `speech.evt.started` means process creation,
+not that PipeWire or Bluetooth is ready to render sound. The foreground
+`speak` pipeline instead starts its player before synthesis. Faster warm
+synthesis can expose a sink wake-up delay; this is a host hypothesis, not
+something VM tests can establish.
+
+On pale, compare cold playback after the earbuds have idled with immediate
+replays and with a wired/default sink. Observe intent text and lifecycle
+while replaying the reported message (these subjects contain spoken text):
+
+```sh
+nats --server nats://127.0.0.1:4222 sub 'speech.>'
+wpctl status -n
+journalctl --user -u speech-bridge.service --since '5 minutes ago'
+speak --output /tmp/speech-opening.wav \
+  'Pi speech now uses NATS. The opening words must survive.'
+pw-play --target=bluez_output.58_FC_C6_CE_92_70.1 /tmp/speech-opening.wav
+```
+
+Verify seq 0 contains the opening words, and look for rejected/stopped
+utterances. Listen to the saved WAV on a warmed or wired sink: if its
+opening is missing there too, investigate synthesis rather than transport.
+Optionally record the sink monitor during a cold replay and listen back
+warm; intact monitor audio with missing physical sound narrows the loss to
+the output path, though it does not measure the earbuds themselves:
+
+```sh
+pw-record --target=bluez_output.58_FC_C6_CE_92_70.1 \
+  --properties='{ stream.capture.sink = true }' /tmp/speech-monitor.wav
+```
+
+The opt-in `programs.local-tts.bridge.leadingSilenceMs` (default 0, range
+0–2000) prepends mono s16 24 kHz zero samples before the first audio of an
+utterance. Try 350, then compare 0/350/700 ms after equal idle periods. It
+is not a sleep: silence traverses the actual player and sink. It is not
+repeated for subsequent chunks, does not alter generated WAVs or direct
+`speak`, and remains cancellable through the existing bounded pipe. A
+replacement utterance gets its own padding. It cannot guarantee readiness
+or address devices that mute again between sentence players.
+
+After fetching and safely fast-forwarding `feat/agent-nats` on the host,
+set that option in `home/users/pl/pale.nix`, then run from the checkout:
+
+```sh
+home-manager switch --flake './home#pl@pale'
+systemctl --user restart speech-bridge.service
+systemctl --user cat speech-bridge.service
+```
+
+Confirm `--leading-silence-ms 350` in ExecStart. No NixOS rebuild, NATS
+restart, VM rebuild or Pi reload is needed for this bridge-only option.
+Test cold first playback, immediate replay, multi-chunk continuity, stop
+before/during audio, rapid replacement and clipboard/agent replacement.
+Report the smallest effective padding and any remaining clipping; physical
+acceptance is still pending. These changes do not enable padding on pale
+automatically.
+
+## Cube NATS migration
+
+See [CUBE-CONTROL.md](CUBE-CONTROL.md) for the pale-only cube relay,
+controller and mechanical host executor, safe replacement of cube-remote,
+activation commands, observation, simulations and pending physical QA.
+Handy state tracking remains deferred; native shortcuts stay unchanged.
+
+The same `agent-controller` now handles live agent idle notifications.
+See [NOTIFICATIONS.md](NOTIFICATIONS.md) for protocol, migration, desktop
+session environment, host fetch/activation and simulated settled-event QA.
+
+## NATS voice prototype
+
+Pale enables `bridge.natsUrl = "nats://127.0.0.1:4222"`. Other profiles
+leave it null. HTTP stays available during initial connection failure and
+reconnection. The bridge uses live core subscriptions, not JetStream
+consumers. Commands are never replayed. Lifecycle events are best effort
+and not buffered during outages; CONTROL is observation, not execution.
+The CONTROL stream sets `no_ack = true`: its broad observation subjects
+must not send JetStream publish acknowledgments to core request inboxes.
+Only the bridge replies to speech queries, intents and commands. Publishers
+must not use JetStream publish acknowledgment APIs for CONTROL subjects.
+
+After activating a changed hub configuration, reconcile an existing CONTROL
+stream with `sudo systemctl restart nats-control-stream.service`. The unit
+edits the stream in place, preserving recorded observations; no stream
+deletion or bridge restart is needed. Verify with:
+
+```sh
+nats --server nats://127.0.0.1:4222 stream info CONTROL --json | jq '.config.no_ack'
+nats --server nats://127.0.0.1:4222 req speech.query.state '{}' --timeout 2s
+```
+
+The first command must print `true`; the second must return bridge health
+(including `active`), not a `stream`/`seq` storage acknowledgment. Without a
+bridge responder, requests time out or report no responders rather than
+receiving a storage acknowledgment.
+
+- `speech.intent.say`: `{utt, seq, final, text, origin, sid?, voice?}`. IDs are
+  nonempty strings up to 128 characters; sequences start at zero and must
+  be contiguous. Same-ID chunks append; a different ID atomically stops
+  and replaces playback. An empty final chunk finalizes without audio.
+  Finalized utterances reject additional chunks. The last 1024 stopped,
+  completed or hold-rejected IDs are remembered in memory, not across
+  service restarts. Senders must use fresh UUIDs and never retry old speech
+  after reconnect. Text uses the HTTP maxChars limit per chunk.
+- `voice` is optional. Absent means the configured `bridge.voice`
+  (default `af_bella`). Accepted values are exactly `af_bella`, `af_heart`,
+  `af_jessica`, `af_sky`, `bf_isabella`, `am_echo` and the configured
+  default; the list is fixed in `speech_bridge.py`, not a module option.
+  A non-string voice (including `null`) is rejected as `invalid`; any other
+  string is rejected with reason `voice`. Such a rejected new utterance
+  never replaces or stops current speech. The voice is fixed by seq 0 for
+  the whole utterance: every later chunk must resolve to the same voice,
+  so either repeat it on each chunk or omit it on all chunks when using
+  the default. A mismatched chunk is rejected with reason `voice`, like
+  an origin mismatch, and the utterance keeps waiting for a valid chunk.
+  Each queued sentence carries its voice into its own Kokoro request.
+  Voice availability in the running Kokoro image is not checked by the
+  bridge; a missing voice fails synthesis with reason `failed`.
+- `speech.intent.stop` and `speech.cmd.stop`: `{}`. Both cancel the owner,
+  queued chunks, player and synthesis connection through generation bump.
+- `speech.cmd.hold`: `{id, ttl}` with TTL in seconds, greater than zero and
+  at most 300. Stops playback immediately. Same-ID renewal extends the
+  deadline; different holds coexist. `speech.cmd.release`: `{id}` removes
+  only that hold. Expiry is monotonic. HTTP and NATS speech are both
+  rejected while any hold remains; rejected speech is never queued.
+- `speech.evt.started`, `finished`, `stopped`, `rejected`: carry
+  `utt`, `origin`, optional `sid`, and `reason` for stop/rejection.
+  Started, finished and stopped also carry the effective `voice`; the
+  health `utterance` object does too, for NATS and HTTP owners. Started
+  means the player was spawned. Finished means final input and all queued
+  audio completed; empty utterances finish without started. Synthesis
+  failures terminate NATS utterances with reason `failed`.
+- `speech.query.state`: core request/reply returning bridge health with
+  `active`, `utterance`, `held`, `queued`, `speaking`. Active includes
+  synthesis and waiting for more chunks, not just audible playback.
+  Intents/commands also reply `{accepted}` when a reply subject is supplied.
+
+HTTP `/say` retains its sentence queue semantics between HTTP clients.
+Switching between HTTP and NATS replaces the prior owner. HTTP callers
+have no utterance IDs, so their late requests cannot be tombstoned. Holds
+still gate them. Local trusted publishers may issue commands in this
+prototype; the AGENT account exports only speech intents, not commands.
 
 ## Validation
 

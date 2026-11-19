@@ -32,24 +32,19 @@
 
     services.cue-backup.enable = true;
 
-    services.cube-remote = {
-      enable = true;
-      actions = {
-        shake = "xdotool key Pause";
-        tap = "xdotool key Return";
-        slide = "xdotool key ctrl+y && sleep 0.3 && xdotool key ctrl+Pause";
-        rotate_right = ''wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ "$(( (''${ANGLE%.*} + 4) / 5 ))%+"'';
-        rotate_left = ''wpctl set-volume @DEFAULT_AUDIO_SINK@ "$(( (-''${ANGLE%.*} + 4) / 5 ))%-"'';
-      };
-    };
+    services.cube-remote.enable = false;
 
     programs.sc-controller.enable = true;
     programs.local-tts = {
       enable = true;
       backend = "http";
       volume = 1.5;
-      target = "bluez_output.58_FC_C6_CE_92_70.1";
+      target = "bluez_output.11_75_58_93_13_9F.1";
       bridge.enable = true;
+      bridge.natsUrl = "nats://127.0.0.1:4222";
+      bridge.leadingSilenceMs = 1000;
+      cubeControl.enable = true;
+      cubeControl.gotify.enable = true;
     };
   };
 }

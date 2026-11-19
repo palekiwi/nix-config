@@ -9,11 +9,14 @@
   pipewire,
   wl-clipboard,
   xclip,
+  nats-server,
+  mosquitto,
   backend ? "cpu",
   volume ? 1.0,
   target ? null,
 }:
 let
+  bridgePython = python3.withPackages (ps: [ ps.nats-py ]);
   targetFlag = lib.optionalString (
     target != null
   ) " --set-default SPEAK_TARGET ${lib.escapeShellArg target}";
@@ -38,7 +41,11 @@ stdenv.mkDerivation {
   version = "0.3.0";
   src = ./.;
   nativeBuildInputs = [ makeWrapper ];
-  nativeCheckInputs = [ python3 ];
+  nativeCheckInputs = [
+    bridgePython
+    nats-server
+    mosquitto
+  ];
   buildInputs = [ sherpa-onnx ];
   buildPhase = ''
     runHook preBuild
@@ -49,13 +56,14 @@ stdenv.mkDerivation {
   doCheck = true;
   checkPhase = ''
     runHook preCheck
-    ${python3}/bin/python3 -m unittest -v
+    ${bridgePython}/bin/python3 -m unittest -v
     runHook postCheck
   '';
   installPhase = ''
     runHook preInstall
-    mkdir -p "$out/lib/local-tts" "$out/bin"
-    cp speak.py http_engine.py speech_bridge.py speak-engine "$out/lib/local-tts/"
+    mkdir -p "$out/lib/local-tts" "$out/share/local-tts" "$out/bin"
+    cp speak.py http_engine.py speech_bridge.py speech_nats.py clipboard_nats.py voice_control.py cube_control.py notifications.py gen_blips.py speak-engine "$out/lib/local-tts/"
+    ${python3}/bin/python3 "$out/lib/local-tts/gen_blips.py" "$out/share/local-tts"
     makeWrapper ${python3}/bin/python3 "$out/bin/speak" \
       --add-flags "$out/lib/local-tts/speak.py" \
       --set-default SPEAK_BACKEND ${lib.escapeShellArg backend} \
@@ -65,10 +73,23 @@ stdenv.mkDerivation {
       --set-default SPEAK_VOLUME ${toString volume} \
       --set-default SPEAK_WL_PASTE ${wl-clipboard}/bin/wl-paste \
       --set-default SPEAK_XCLIP ${xclip}/bin/xclip${targetFlag}
-    makeWrapper ${python3}/bin/python3 "$out/bin/speech-bridge" \
+    makeWrapper ${bridgePython}/bin/python3 "$out/bin/speech-bridge" \
       --add-flags "$out/lib/local-tts/speech_bridge.py" \
       --set-default SPEAK_PLAYER ${pipewire}/bin/pw-play \
       --set-default SPEAK_VOLUME ${toString volume}${targetFlag}
+    makeWrapper ${bridgePython}/bin/python3 "$out/bin/clipboard-speech-nats" \
+      --add-flags "$out/lib/local-tts/clipboard_nats.py" \
+      --set-default SPEAK_WL_PASTE ${wl-clipboard}/bin/wl-paste \
+      --set-default SPEAK_XCLIP ${xclip}/bin/xclip
+    makeWrapper ${bridgePython}/bin/python3 "$out/bin/voice-control" \
+      --add-flags "$out/lib/local-tts/voice_control.py"
+    makeWrapper ${bridgePython}/bin/python3 "$out/bin/agent-controller" \
+      --add-flags "$out/lib/local-tts/cube_control.py controller"
+    makeWrapper ${bridgePython}/bin/python3 "$out/bin/cube-control" \
+      --add-flags "$out/lib/local-tts/cube_control.py" \
+      --set-default SPEAK_PLAYER ${pipewire}/bin/pw-play \
+      --set-default SPEAK_BLIP_DIR "$out/share/local-tts" \
+      --set-default SPEAK_BLIP_VOLUME 1.0${targetFlag}
     runHook postInstall
   '';
   passthru = { inherit model; };

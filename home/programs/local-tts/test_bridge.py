@@ -142,16 +142,26 @@ class BridgeTests(unittest.TestCase):
         self.player.chmod(0o755)
         self.before_synthesis = None
 
-    def start(self, max_queue=8, max_chars=100, say_slots=4, read_timeout=5.0):
-        def synthesize(text, sink, on_connect):
+    def start(
+        self,
+        max_queue=8,
+        max_chars=100,
+        say_slots=4,
+        read_timeout=5.0,
+        leading_silence_ms=0,
+        voice="am_adam",
+    ):
+        def synthesize(text, sink, on_connect, voice):
             if self.before_synthesis is not None:
                 self.before_synthesis()
-            http_engine.generate(text, sink, "am_adam", 1.25, on_connect)
+            http_engine.generate(text, sink, voice, 1.25, on_connect)
 
         self.bridge = speech_bridge.Bridge(
             synthesize,
             speech_bridge.player_command(str(self.player), "1.5"),
             max_queue,
+            leading_silence_ms,
+            voice,
         )
         worker = threading.Thread(target=self.bridge.run, daemon=True)
         worker.start()
@@ -232,6 +242,142 @@ class BridgeTests(unittest.TestCase):
     def idle(self):
         return not self.bridge.health()["speaking"]
 
+    def test_nats_replacement_owns_player_and_emits_lifecycle(self):
+        from test_voice import chunk
+
+        self.kokoro.modes.append("stall")
+        self.start()
+        events = []
+        self.bridge.emit = lambda subject, body: events.append((subject, body))
+        self.assertTrue(self.bridge.intent(chunk("old"), 100))
+        self.wait_for(lambda: self.played() == [b"abcd"])
+        old_player = self.players()[0]
+        self.assertTrue(self.bridge.intent(chunk("new", final=True), 100))
+        self.wait_for(lambda: len(self.played()) == 2 and self.idle())
+        self.assertFalse(self.alive(old_player))
+        self.assertFalse(self.bridge.intent(chunk("old", seq=1), 100))
+        self.assertEqual(
+            [(subject, body["utt"]) for subject, body in events[:4]],
+            [
+                ("speech.evt.started", "old"),
+                ("speech.evt.stopped", "old"),
+                ("speech.evt.started", "new"),
+                ("speech.evt.finished", "new"),
+            ],
+        )
+        self.assertEqual(events[1][1]["reason"], "replaced")
+
+    def test_nats_prefix_and_pcm_survive_replacement(self):
+        from test_voice import chunk
+
+        self.kokoro.modes.append("stall")
+        self.start()
+        self.assertTrue(self.bridge.intent(chunk("old"), 100))
+        self.wait_for(lambda: self.played() == [b"abcd"])
+        text = "Pi speech now uses NATS. The opening words must survive."
+        body = chunk("replay", final=True)
+        body["text"] = text
+        self.assertTrue(self.bridge.intent(body, 100))
+        self.wait_for(lambda: len(self.played()) == 2 and self.idle())
+        self.assertEqual(self.kokoro.inputs()[-1], text)
+        self.assertEqual(self.played()[-1], b"abcd")
+
+    def test_nats_voice_reaches_kokoro_per_utterance(self):
+        from test_voice import chunk
+
+        self.start()
+        self.assertTrue(self.bridge.intent(dict(chunk("one"), voice="af_heart"), 100))
+        self.wait_for(lambda: len(self.played()) == 1 and self.idle())
+        self.assertTrue(
+            self.bridge.intent(
+                dict(chunk("one", seq=1, final=True), voice="af_heart"), 100
+            )
+        )
+        self.wait_for(lambda: len(self.played()) == 2 and self.idle())
+        self.assertTrue(self.bridge.intent(chunk("two", final=True), 100))
+        self.wait_for(lambda: len(self.played()) == 3 and self.idle())
+        self.assertEqual(self.say("legacy"), 202)
+        self.wait_for(lambda: len(self.played()) == 4 and self.idle())
+        self.assertEqual(
+            [request["voice"] for request in self.kokoro.requests],
+            ["af_heart", "af_heart", "am_adam", "am_adam"],
+        )
+
+    def test_main_passes_default_voice(self):
+        with patch.object(speech_bridge, "Bridge", side_effect=RuntimeError) as bridge:
+            with self.assertRaises(RuntimeError):
+                speech_bridge.main(
+                    ["--host", "127.0.0.1", "--port", "0", "--voice", "af_sky"]
+                )
+        self.assertEqual(bridge.call_args.args[4], "af_sky")
+
+    def test_leading_silence_once_per_utterance_not_chunk(self):
+        from test_voice import chunk
+
+        self.start(leading_silence_ms=350)
+        padding = bytes(16800)
+        self.assertTrue(self.bridge.intent(chunk("one"), 100))
+        self.wait_for(lambda: self.played() == [padding + b"abcd"] and self.idle())
+        self.assertTrue(self.bridge.intent(chunk("one", seq=1, final=True), 100))
+        self.wait_for(lambda: len(self.played()) == 2 and self.idle())
+        self.assertEqual(self.played(), [padding + b"abcd", b"abcd"])
+        self.assertTrue(self.bridge.intent(chunk("two", final=True), 100))
+        self.wait_for(lambda: len(self.played()) == 3 and self.idle())
+        self.assertEqual(self.played()[-1], padding + b"abcd")
+
+    def test_leading_silence_preserves_streaming_and_cancellation(self):
+        from test_voice import chunk
+
+        self.kokoro.default = "stall"
+        self.start(leading_silence_ms=350)
+        self.assertTrue(self.bridge.intent(chunk("old"), 100))
+        self.wait_for(lambda: self.played() == [bytes(16800) + b"abcd"])
+        old_player = self.players()[0]
+        self.assertTrue(self.bridge.intent(chunk("new", final=True), 100))
+        self.wait_for(
+            lambda: (
+                len(self.played()) == 2 and self.played()[-1] == bytes(16800) + b"abcd"
+            )
+        )
+        self.assertFalse(self.alive(old_player))
+        self.stop_speech()
+        self.wait_for(self.idle)
+        self.assertFalse(self.alive(self.players()[-1]))
+        self.assertFalse(self.bridge.intent(chunk("old", seq=1), 100))
+
+    def test_stop_cancels_backpressured_leading_silence(self):
+        from test_voice import chunk
+
+        self.player.write_text(f"#!{sys.executable}\nimport time\ntime.sleep(60)\n")
+        self.start(leading_silence_ms=2000)
+        self.assertTrue(self.bridge.intent(chunk(final=True), 100))
+        self.wait_for(lambda: self.bridge.player is not None)
+        player = self.bridge.player
+        self.stop_speech()
+        self.wait_for(self.idle)
+        self.assertIsNotNone(player.poll())
+        self.assertFalse(self.bridge.health()["active"])
+
+    def test_leading_silence_bounds(self):
+        for value in (-1, 2001):
+            with self.assertRaises(ValueError):
+                speech_bridge.Bridge(None, [], 1, value)
+
+    def test_http_stop_and_hold_cancel_nats_and_gate_http(self):
+        from test_voice import chunk
+
+        self.kokoro.default = "stall"
+        self.start()
+        self.bridge.intent(chunk(), 100)
+        self.wait_for(lambda: self.played() == [b"abcd"])
+        self.stop_speech()
+        self.wait_for(self.idle)
+        self.assertFalse(self.bridge.intent(chunk(seq=1), 100))
+        self.bridge.hold("dict", 5)
+        self.assertEqual(self.say("blocked"), 503)
+        self.bridge.release("dict")
+        self.assertEqual(self.say("legacy"), 202)
+
     def test_say_streams_into_one_player_per_sentence(self):
         self.start()
         self.assertEqual(self.say("first"), 202)
@@ -256,7 +402,8 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.say("first"), 202)
         self.wait_for(self.kokoro.requested.is_set)
         self.assertEqual(self.say("second"), 202)
-        self.assertEqual(self.bridge.health(), {"queued": 1, "speaking": True})
+        self.assertEqual(self.bridge.health()["queued"], 1)
+        self.assertTrue(self.bridge.health()["speaking"])
         status, body = self.call("GET", "/health")
         self.assertEqual((status, json.loads(body)["queued"]), (200, 1))
 
@@ -338,7 +485,8 @@ class BridgeTests(unittest.TestCase):
                 thread.join(5)
             self.stop_speech()
             self.wait_for(self.idle, timeout=2)
-            self.assertEqual(self.bridge.health(), {"queued": 0, "speaking": False})
+            self.assertEqual(self.bridge.health()["queued"], 0)
+            self.assertFalse(self.bridge.health()["speaking"])
             self.assertFalse(any(self.alive(pid) for pid in self.players()))
         self.wait_for(lambda: self.kokoro.closed == self.kokoro.connections)
         self.assertEqual(self.logs, [])
@@ -406,11 +554,18 @@ class BridgeTests(unittest.TestCase):
         for env, argv, expected in (
             ({}, [], []),
             ({"SPEAK_TARGET": "env.sink"}, [], ["--target=env.sink"]),
-            ({"SPEAK_TARGET": "env.sink"}, ["--target", "cli.sink"], ["--target=cli.sink"]),
+            (
+                {"SPEAK_TARGET": "env.sink"},
+                ["--target", "cli.sink"],
+                ["--target=cli.sink"],
+            ),
         ):
-            with patch.dict(os.environ), patch.object(
-                speech_bridge, "Bridge", side_effect=RuntimeError
-            ) as bridge:
+            with (
+                patch.dict(os.environ),
+                patch.object(
+                    speech_bridge, "Bridge", side_effect=RuntimeError
+                ) as bridge,
+            ):
                 os.environ.pop("SPEAK_TARGET", None)
                 os.environ.update(env)
                 with self.assertRaises(RuntimeError):
