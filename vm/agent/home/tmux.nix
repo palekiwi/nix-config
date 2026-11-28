@@ -1,4 +1,10 @@
-{ pkgs, inputs, ... }:
+{
+  lib,
+  pkgs,
+  inputs,
+  config,
+  ...
+}:
 let
   cp = inputs.cue-platform.packages.${pkgs.stdenv.hostPlatform.system};
   shared = import ../../../home/programs/tui/tmux-config.nix {
@@ -6,6 +12,9 @@ let
     copyCommand = "tmux set-buffer -w -- {}";
   };
   picker = "${cp.tmux-window-picker}/bin/tmux-window-picker";
+  serverEnvironment = lib.concatMapStrings (name: ''
+    set-environment -g ${name} ${lib.escapeShellArg config.home.sessionVariables.${name}}
+  '') [ "EDITOR" "DISABLE_AUTOUPDATER" ];
 in
 {
   home.packages = [ pkgs.sesh ] ++ shared.packages;
@@ -24,7 +33,7 @@ in
       else
         p
     ) shared.plugins;
-    extraConfig = shared.extraConfig + ''
+    extraConfig = shared.extraConfig + serverEnvironment + ''
       set -g extended-keys on
       set -g extended-keys-format csi-u
       bind-key w display-popup -E -w 90% -h 55% ${picker}
