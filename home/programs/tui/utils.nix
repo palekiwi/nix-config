@@ -18,6 +18,7 @@
     jq
     pandoc
     pass
+    pciutils
     ranger
     ripgrep
     starship
