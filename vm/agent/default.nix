@@ -1,25 +1,29 @@
-{ pkgs, ... }:
+{ ... }:
 {
   imports = [
     ../../users/pl/default.nix
-    ./nvim.nix
-    ./cue-platform.nix
-    ./claude-code.nix
-    ./supervisor.nix
-    ./tmux.nix
+    ./session-environment.nix
+    ./home-manager.nix
     ./proxy.nix
     ./git-hooks.nix
-    ./9router.nix
-    ./headroom.nix
-    ./shell.nix
     ./agent-nats.nix
-    ./github-service.nix
     ../../modules/machine-role.nix
   ];
 
   palekiwi.machineRole = "vm";
 
   networking.hostName = "casm";
+
+  zramSwap = {
+    enable = true;
+    memoryPercent = 50;
+    algorithm = "zstd";
+  };
+
+  boot.kernel.sysctl = {
+    "vm.swappiness" = 100;
+    "vm.page-cluster" = 0;
+  };
   time.timeZone = "Asia/Taipei";
 
   microvm = {
@@ -114,11 +118,6 @@
     PermitRootLogin = "no";
   };
 
-  programs.direnv = {
-    enable = true;
-    nix-direnv.enable = true;
-  };
-
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
 
   nix.settings.build-dir = "/var/lib/nix-builds";
@@ -138,9 +137,6 @@
     options = "--delete-older-than 14d";
   };
   systemd.tmpfiles.rules = [ "d /var/lib/nix-builds 0700 root root 7d" ];
-
-  environment.systemPackages = with pkgs; [ git gitui go-task nushell nodejs ]
-    ++ import ../../home/programs/tui/scripts/git-base.nix pkgs;
 
   system.stateVersion = "26.05";
 }

@@ -18,6 +18,7 @@
     jq
     pandoc
     pass
+    pciutils
     ranger
     ripgrep
     starship
@@ -25,6 +26,7 @@
     tree
     typescript
     universal-ctags
+    usbutils
     unzip
     which
     yubikey-manager
