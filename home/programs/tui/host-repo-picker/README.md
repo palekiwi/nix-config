@@ -26,9 +26,10 @@ Linux `column -t -s TAB`, so spaces and commas in paths stay intact.
 Desktop selection uses rofi's row index; the popup carries hidden stable
 window IDs or repository IDs. Neither parses padded display text for identity.
 
-Edit `home/config/tmux/repos.toml`, deployed by Home Manager to
-`~/.config/tmux/repos.toml`. Each table names a session, and each entry maps
-one stable repo name to an absolute or `~/` directory:
+Edit the repos registry (`home/programs/tui/repos/registry.nix`); Home
+Manager generates `~/.config/tmux/repos.toml` from it. Each table names a
+session, and each entry maps one stable repo name to an absolute or `~/`
+directory:
 
 ```toml
 [groups.palekiwi]
