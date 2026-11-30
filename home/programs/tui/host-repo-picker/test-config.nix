@@ -19,22 +19,19 @@ let
     ];
   };
   vm =
-    (pkgs.lib.evalModules {
-      specialArgs = {
-        inherit pkgs;
-        inputs.cue-platform.packages.${pkgs.stdenv.hostPlatform.system}.tmux-window-picker =
-          pkgs.emptyDirectory;
-      };
+    (home-manager.lib.homeManagerConfiguration {
+      inherit pkgs;
+      extraSpecialArgs.inputs.cue-platform.packages.${pkgs.stdenv.hostPlatform.system}.tmux-window-picker =
+        pkgs.emptyDirectory;
       modules = [
-        ../../../../vm/agent/tmux.nix
+        ../../../../vm/agent/home/tmux.nix
         {
-          options = {
-            assertions = pkgs.lib.mkOption { type = pkgs.lib.types.listOf pkgs.lib.types.attrs; };
-            programs.tmux = pkgs.lib.mkOption { type = pkgs.lib.types.attrs; };
-            environment.systemPackages = pkgs.lib.mkOption {
-              type = pkgs.lib.types.listOf pkgs.lib.types.package;
-            };
-            systemd.tmpfiles.rules = pkgs.lib.mkOption { type = pkgs.lib.types.listOf pkgs.lib.types.str; };
+          home.username = "picker-test";
+          home.homeDirectory = "/home/picker-test";
+          home.stateVersion = "24.11";
+          home.sessionVariables = {
+            EDITOR = "nvim";
+            DISABLE_AUTOUPDATER = "1";
           };
         }
       ];
