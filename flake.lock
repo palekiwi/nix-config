@@ -131,18 +131,18 @@
         "nvf": "nvf"
       },
       "locked": {
-        "lastModified": 1795662558,
-        "narHash": "sha256-iphKYSdTcGZKB+A5NwHnJN8p8rPtM+3ojOhcalgp4JQ=",
-        "owner": "palekiwi-labs",
-        "repo": "cue-platform",
-        "rev": "7eb165707b61336b46777ff165c31257a7daf146",
-        "type": "github"
+        "lastModified": 1796053017,
+        "narHash": "sha256-qRtyC62RxMuvZ6EXX4zZAf7S/dozncGYAVkKmm63Ssc=",
+        "ref": "dev",
+        "rev": "dd47360afb4fc1e5dfe552f45c09f182fbc61f4f",
+        "revCount": 933,
+        "type": "git",
+        "url": "file:///home/pl/code/palekiwi-labs/cue-platform"
       },
       "original": {
-        "owner": "palekiwi-labs",
         "ref": "dev",
-        "repo": "cue-platform",
-        "type": "github"
+        "type": "git",
+        "url": "file:///home/pl/code/palekiwi-labs/cue-platform"
       }
     },
     "cue_2": {
