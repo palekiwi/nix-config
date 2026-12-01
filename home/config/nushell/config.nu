@@ -1,4 +1,5 @@
 source common.nu
+source aliases/agent-sandbox.nu
 source aliases/casm.nu
 source aliases/host.nu
 
