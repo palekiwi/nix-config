@@ -15,6 +15,7 @@ in
   programs.ssh = {
     enable = true;
     enableDefaultConfig = false;
+    includes = [ "config.d/agent-sandbox" ];
 
     settings = lib.genAttrs hosts (host: {
       HostName = "${host}.paradise-liberty.ts.net";
