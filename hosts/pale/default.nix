@@ -24,6 +24,7 @@
     ./sc-controller-cc
     ./sound.nix
     ./ssh.nix
+    ./steam-ssd.nix
     ./system.nix
     ./user.nix
   ];
