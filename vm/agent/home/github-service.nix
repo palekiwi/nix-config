@@ -14,7 +14,23 @@ let
   caBundle = "/etc/ssl/certs/ca-certificates.crt";
 
   generatedConfig = (pkgs.formats.toml { }).generate "github.toml" {
-    repositories = [ "spabreaks/spabreaks" ];
+    repositories = [
+      "spabreaks/spabreaks"
+      "spabreaks/agent-sandbox"
+      "spabreaks/blog"
+      "spabreaks/booking-transform"
+      "spabreaks/contacts"
+      "spabreaks/customer-portal"
+      "spabreaks/esign-api"
+      "spabreaks/esign-frontend"
+      "spabreaks/my-account"
+      "spabreaks/reviews"
+      "spabreaks/sb-scripts"
+      "spabreaks/terraform"
+      "spabreaks/voucher-portal"
+      "spabreaks/wss"
+      "spabreaks/wss-data"
+    ];
     poll_seconds = 120;
     nats_url = "nats://127.0.0.1:${toString endpoint.clientPort}";
   };

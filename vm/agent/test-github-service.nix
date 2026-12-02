@@ -79,7 +79,23 @@ pkgs.runCommand "github-service-config-and-routing"
 
     with open(sys.argv[1], "rb") as source:
         assert tomllib.load(source) == {
-            "repositories": ["spabreaks/spabreaks"],
+            "repositories": [
+                "spabreaks/spabreaks",
+                "spabreaks/agent-sandbox",
+                "spabreaks/blog",
+                "spabreaks/booking-transform",
+                "spabreaks/contacts",
+                "spabreaks/customer-portal",
+                "spabreaks/esign-api",
+                "spabreaks/esign-frontend",
+                "spabreaks/my-account",
+                "spabreaks/reviews",
+                "spabreaks/sb-scripts",
+                "spabreaks/terraform",
+                "spabreaks/voucher-portal",
+                "spabreaks/wss",
+                "spabreaks/wss-data",
+            ],
             "poll_seconds": 120,
             "nats_url": "nats://127.0.0.1:4222",
         }
