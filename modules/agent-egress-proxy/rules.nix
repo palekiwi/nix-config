@@ -1,11 +1,4 @@
-# Every secret the egress proxy can read is declared here and nowhere else.
-# Only read-only scoped tokens may be added. Accepted exceptions without
-# scopes: typesafe and the model provider API keys (anthropic, gemini, zai).
-# airbrake is unscoped and only allowed because the proxy restricts it to
-# GET under its read paths (methods/paths). A rule names either a SOPS
-# `secret` or a `minted` token from minted-tokens.nix, written by
-# agent-proxy-token-refresh and re-read by the proxy on change.
-# Never add jira/token (read-write).
+# Read-only credentials only.
 {
   github = {
     secret = "github/palekiwi/gh_cli_readonly";
