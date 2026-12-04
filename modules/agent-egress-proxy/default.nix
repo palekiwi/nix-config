@@ -1,4 +1,4 @@
-{ lib, pkgs, utils, ... }:
+{ config, lib, pkgs, utils, ... }:
 let
   tap = "vm-agent";
   listenAddr = "10.77.0.1";
@@ -16,15 +16,30 @@ let
       ;
   };
   secretsDir = "/run/secrets/agent-proxy";
+  tokenDir = "/run/agent-proxy-tokens";
+  tokenUser = "pl";
+  gcloudConfig = "${config.users.users.${tokenUser}.home}/.config/spabreaks/gcloud";
+  tokens = {
+    gcp = {
+      account = "agent-sandbox-readonly@sb-web-exports.iam.gserviceaccount.com";
+      scopes = [ ];
+    };
+    ga = {
+      account = "ga4-readonly@sb-web-exports.iam.gserviceaccount.com";
+      scopes = [ "https://www.googleapis.com/auth/analytics.readonly" ];
+    };
+  };
   # Every secret the egress proxy can read is declared here and nowhere else.
   # Only read-only scoped tokens may be added. Accepted exceptions without
   # scopes: typesafe and the model provider API keys (anthropic, gemini, zai).
   # airbrake is unscoped and only allowed because the proxy restricts it to
-  # GET under its read paths (methods/paths). gcp is a short-lived access token
-  # of the keyless agent-sandbox-readonly service account (metadata only, no
-  # row reads), refreshed by hand; a change restarts the proxy. ga is a
-  # short-lived analytics.readonly access token of the ga4-readonly service
-  # account (Viewer on one GA4 property), limited to the hosted MCP endpoint.
+  # GET under its read paths (methods/paths). Rules with `token` instead of
+  # `secret` read a short-lived access token from tokenDir, minted by
+  # agent-proxy-token-refresh and re-read by the proxy on change. gcp is a
+  # token of the keyless agent-sandbox-readonly service account (metadata
+  # only, no row reads). ga is an analytics.readonly token of the
+  # ga4-readonly service account (Viewer on one GA4 property), limited to the
+  # hosted MCP endpoint.
   # Never add jira/token (read-write).
   injections = {
     github = {
@@ -72,7 +87,7 @@ let
       paths = [ "/api/v4/projects" ];
     };
     gcp = {
-      secret = "spabreaks/gcp_readonly_token";
+      token = "gcp";
       placeholder = "PLACEHOLDER-gcp";
       hosts = [
         "geminidataanalytics.googleapis.com"
@@ -85,10 +100,9 @@ let
         "/v1/projects/sb-web-exports"
         "/bigquery/v2/projects/sb-web-exports"
       ];
-      restart = true;
     };
     gcp-chat = {
-      secret = "spabreaks/gcp_readonly_token";
+      token = "gcp";
       placeholder = "PLACEHOLDER-gda-chat";
       hosts = [
         "geminidataanalytics.googleapis.com"
@@ -99,22 +113,43 @@ let
         "/v1beta/projects/sb-web-exports/locations/eu:chat"
         "/v1beta/projects/sb-web-exports/locations/global:chat"
       ];
-      restart = true;
     };
     ga = {
-      secret = "spabreaks/ga_readonly_token";
+      token = "ga";
       placeholder = "PLACEHOLDER-ga";
       hosts = [ "analyticsdata.googleapis.com" ];
       methods = [ "POST" ];
       paths = [ "/mcp/v1" "/v1alpha/properties/311767619:runFunnelReport" ];
-      restart = true;
     };
   };
   headerOf = r: r.header or "authorization";
+  secretFileOf = name: r:
+    if r ? token then "${tokenDir}/${r.token}" else "${secretsDir}/${name}";
+  sopsInjections = lib.filterAttrs (_: r: r ? secret) injections;
+  sourceErrors = lib.attrNames (lib.filterAttrs
+    (_: r: (r ? secret) == (r ? token) || (r ? token && !(tokens ? ${r.token})))
+    injections);
+  mintToken = name: t: ''
+    token=$(gcloud auth print-access-token \
+      --impersonate-service-account=${lib.escapeShellArg t.account}${
+        lib.optionalString (t.scopes != [ ])
+          " --scopes=${lib.escapeShellArg (lib.concatStringsSep "," t.scopes)}"})
+    if [ -z "$token" ]; then
+      echo "empty token for ${name}" >&2
+      exit 1
+    fi
+    tmp=$(mktemp ${tokenDir}/.${name}.XXXXXX)
+    printf '%s\n' "$token" > "$tmp"
+    chmod 0640 "$tmp"
+    mv -f "$tmp" ${tokenDir}/${name}
+    echo "refreshed ${name}"
+  '';
   rulesFile = pkgs.writeText "agent-egress-proxy-rules.json" (builtins.toJSON
     (lib.mapAttrsToList (name: r: {
       inherit name;
       inherit (r) placeholder hosts;
+      secret_file = secretFileOf name r;
+      reload = r ? token;
       header = headerOf r;
       methods = r.methods or null;
       paths = r.paths or null;
@@ -151,6 +186,10 @@ in
       assertion = lib.length (lib.unique placeholders) == lib.length placeholders;
       message = "agent-egress-proxy: duplicate placeholders";
     }
+    {
+      assertion = sourceErrors == [ ];
+      message = "agent-egress-proxy: rules need exactly one of secret or a known token: ${toString sourceErrors}";
+    }
 
   ];
 
@@ -158,18 +197,38 @@ in
     "agent-proxy/ca" = {
       owner = user;
     };
-  } // lib.mapAttrs' (name: r: lib.nameValuePair "agent-proxy/${name}" ({
+  } // lib.mapAttrs' (name: r: lib.nameValuePair "agent-proxy/${name}" {
     key = r.secret;
     owner = user;
-  } // lib.optionalAttrs (r.restart or false) {
-    restartUnits = [ "agent-egress-proxy.service" ];
-  })) injections;
+  }) sopsInjections;
 
   users.users.${user} = {
     isSystemUser = true;
     group = user;
   };
   users.groups.${user} = { };
+
+  systemd.tmpfiles.rules = [ "d ${tokenDir} 2750 ${tokenUser} ${user} - -" ];
+
+  systemd.services.agent-proxy-token-refresh = {
+    description = "Mint short-lived GCP access tokens for the agent egress proxy";
+    path = [ pkgs.google-cloud-sdk pkgs.coreutils ];
+    environment.CLOUDSDK_CONFIG = gcloudConfig;
+    script = ''
+      set -euo pipefail
+      ${lib.concatStrings (lib.mapAttrsToList mintToken tokens)}
+    '';
+    serviceConfig = {
+      Type = "oneshot";
+      User = tokenUser;
+      UMask = "0077";
+      ProtectSystem = "strict";
+      ProtectHome = "read-only";
+      ReadWritePaths = [ tokenDir "-${gcloudConfig}" ];
+      PrivateTmp = true;
+      NoNewPrivileges = true;
+    };
+  };
 
   systemd.services.agent-egress-proxy = {
     description = "Egress proxy for the agent microVM";
@@ -178,7 +237,6 @@ in
     before = [ "microvm@agent.service" ];
     wantedBy = [ "microvm@agent.service" ];
     environment = {
-      AGENT_PROXY_SECRETS_DIR = secretsDir;
       AGENT_PROXY_RULES = rulesFile;
     };
     serviceConfig = {
