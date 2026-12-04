@@ -125,25 +125,23 @@ let
   headerOf = r: r.header or "authorization";
   secretFileOf = name: r:
     if r ? token then "${tokenDir}/${r.token}" else "${secretsDir}/${name}";
-  sopsInjections = lib.filterAttrs (_: r: r ? secret) injections;
-  sourceErrors = lib.attrNames (lib.filterAttrs
-    (_: r: (r ? secret) == (r ? token) || (r ? token && !(tokens ? ${r.token})))
-    injections);
-  mintToken = name: t: ''
-    token=$(gcloud auth print-access-token \
-      --impersonate-service-account=${lib.escapeShellArg t.account}${
-        lib.optionalString (t.scopes != [ ])
-          " --scopes=${lib.escapeShellArg (lib.concatStringsSep "," t.scopes)}"})
-    if [ -z "$token" ]; then
-      echo "empty token for ${name}" >&2
-      exit 1
-    fi
-    tmp=$(mktemp ${tokenDir}/.${name}.XXXXXX)
-    printf '%s\n' "$token" > "$tmp"
-    chmod 0640 "$tmp"
-    mv -f "$tmp" ${tokenDir}/${name}
-    echo "refreshed ${name}"
-  '';
+  sopsRules = lib.filterAttrs (_: r: r ? secret) injections;
+  tokenRules = lib.filterAttrs (_: r: r ? token) injections;
+  ambiguousRules = lib.attrNames (lib.filterAttrs (_: r: (r ? secret) == (r ? token)) injections);
+  unknownTokens = lib.subtractLists (lib.attrNames tokens)
+    (lib.mapAttrsToList (_: r: r.token) tokenRules);
+  mintToken = pkgs.writeShellApplication {
+    name = "agent-proxy-mint-token";
+    runtimeInputs = [ pkgs.google-cloud-sdk pkgs.coreutils ];
+    text = builtins.readFile ./mint-token.sh;
+  };
+  mintCommand = name: t: lib.escapeShellArgs [
+    (lib.getExe mintToken)
+    tokenDir
+    name
+    t.account
+    (lib.concatStringsSep "," t.scopes)
+  ];
   rulesFile = pkgs.writeText "agent-egress-proxy-rules.json" (builtins.toJSON
     (lib.mapAttrsToList (name: r: {
       inherit name;
@@ -187,8 +185,12 @@ in
       message = "agent-egress-proxy: duplicate placeholders";
     }
     {
-      assertion = sourceErrors == [ ];
-      message = "agent-egress-proxy: rules need exactly one of secret or a known token: ${toString sourceErrors}";
+      assertion = ambiguousRules == [ ];
+      message = "agent-egress-proxy: rules need exactly one of secret or token: ${toString ambiguousRules}";
+    }
+    {
+      assertion = unknownTokens == [ ];
+      message = "agent-egress-proxy: rules use undeclared tokens: ${toString unknownTokens}";
     }
 
   ];
@@ -200,7 +202,7 @@ in
   } // lib.mapAttrs' (name: r: lib.nameValuePair "agent-proxy/${name}" {
     key = r.secret;
     owner = user;
-  }) sopsInjections;
+  }) sopsRules;
 
   users.users.${user} = {
     isSystemUser = true;
@@ -212,12 +214,8 @@ in
 
   systemd.services.agent-proxy-token-refresh = {
     description = "Mint short-lived GCP access tokens for the agent egress proxy";
-    path = [ pkgs.google-cloud-sdk pkgs.coreutils ];
     environment.CLOUDSDK_CONFIG = gcloudConfig;
-    script = ''
-      set -euo pipefail
-      ${lib.concatStrings (lib.mapAttrsToList mintToken tokens)}
-    '';
+    script = lib.concatLines (lib.mapAttrsToList mintCommand tokens);
     serviceConfig = {
       Type = "oneshot";
       User = tokenUser;
