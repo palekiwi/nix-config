@@ -1,4 +1,4 @@
-{ config, lib, pkgs, utils, ... }:
+{ lib, pkgs, utils, ... }:
 let
   tap = "vm-agent";
   listenAddr = "10.77.0.1";
@@ -6,154 +6,8 @@ let
   port = 3128;
   user = "agent-proxy";
   tapUnit = "microvm-tap-interfaces@agent.service";
-  guard = import ../agent-port-guard.nix {
-    name = "agent-proxy-guard";
-    inherit
-      port
-      tap
-      guestAddr
-      listenAddr
-      ;
-  };
   secretsDir = "/run/secrets/agent-proxy";
   tokenDir = "/run/agent-proxy-tokens";
-  tokenUser = "pl";
-  gcloudConfig = "${config.users.users.${tokenUser}.home}/.config/spabreaks/gcloud";
-  tokens = {
-    gcp = {
-      account = "agent-sandbox-readonly@sb-web-exports.iam.gserviceaccount.com";
-      scopes = [ ];
-    };
-    ga = {
-      account = "ga4-readonly@sb-web-exports.iam.gserviceaccount.com";
-      scopes = [ "https://www.googleapis.com/auth/analytics.readonly" ];
-    };
-  };
-  # Every secret the egress proxy can read is declared here and nowhere else.
-  # Only read-only scoped tokens may be added. Accepted exceptions without
-  # scopes: typesafe and the model provider API keys (anthropic, gemini, zai).
-  # airbrake is unscoped and only allowed because the proxy restricts it to
-  # GET under its read paths (methods/paths). Rules with `token` instead of
-  # `secret` read a short-lived access token from tokenDir, minted by
-  # agent-proxy-token-refresh and re-read by the proxy on change. gcp is a
-  # token of the keyless agent-sandbox-readonly service account (metadata
-  # only, no row reads). ga is an analytics.readonly token of the
-  # ga4-readonly service account (Viewer on one GA4 property), limited to the
-  # hosted MCP endpoint.
-  # Never add jira/token (read-write).
-  injections = {
-    github = {
-      secret = "github/palekiwi/gh_cli_readonly";
-      placeholder = "PLACEHOLDER-github";
-      hosts = [ "github.com" "api.github.com" ];
-    };
-    github-spabreaks = {
-      secret = "spabreaks/github_readonly";
-      placeholder = "PLACEHOLDER-gh-spabreaks";
-      hosts = [ "github.com" "api.github.com" ];
-    };
-    typesafe = {
-      secret = "typesafe/api_key";
-      placeholder = "PLACEHOLDER-typesafe";
-      hosts = [ "api.typesafe.ai" ];
-    };
-    jira = {
-      secret = "jira/token_readonly";
-      placeholder = "PLACEHOLDER-jira";
-      hosts = [ "api.atlassian.com" ];
-    };
-    zai = {
-      secret = "zai_coding_plan/api_key";
-      placeholder = "PLACEHOLDER-zai";
-      hosts = [ "api.z.ai" ];
-    };
-    anthropic = {
-      secret = "spabreaks/anthropic/dev-02-01";
-      placeholder = "PLACEHOLDER-anthropic";
-      hosts = [ "api.anthropic.com" ];
-      header = "x-api-key";
-    };
-    gemini = {
-      secret = "spabreaks/google_generative_ai_api_key";
-      placeholder = "PLACEHOLDER-gemini";
-      hosts = [ "generativelanguage.googleapis.com" ];
-      header = "x-goog-api-key";
-    };
-    airbrake = {
-      secret = "spabreaks/airbrake_auth_token";
-      placeholder = "PLACEHOLDER-airbrake";
-      hosts = [ "api.airbrake.io" ];
-      methods = [ "GET" ];
-      paths = [ "/api/v4/projects" ];
-    };
-    gcp = {
-      token = "gcp";
-      placeholder = "PLACEHOLDER-gcp";
-      hosts = [
-        "geminidataanalytics.googleapis.com"
-        "geminidataanalytics.eu.rep.googleapis.com"
-        "bigquery.googleapis.com"
-      ];
-      methods = [ "GET" ];
-      paths = [
-        "/v1beta/projects/sb-web-exports"
-        "/v1/projects/sb-web-exports"
-        "/bigquery/v2/projects/sb-web-exports"
-      ];
-    };
-    gcp-chat = {
-      token = "gcp";
-      placeholder = "PLACEHOLDER-gda-chat";
-      hosts = [
-        "geminidataanalytics.googleapis.com"
-        "geminidataanalytics.eu.rep.googleapis.com"
-      ];
-      methods = [ "POST" ];
-      paths = [
-        "/v1beta/projects/sb-web-exports/locations/eu:chat"
-        "/v1beta/projects/sb-web-exports/locations/global:chat"
-      ];
-    };
-    ga = {
-      token = "ga";
-      placeholder = "PLACEHOLDER-ga";
-      hosts = [ "analyticsdata.googleapis.com" ];
-      methods = [ "POST" ];
-      paths = [ "/mcp/v1" "/v1alpha/properties/311767619:runFunnelReport" ];
-    };
-  };
-  headerOf = r: r.header or "authorization";
-  secretFileOf = name: r:
-    if r ? token then "${tokenDir}/${r.token}" else "${secretsDir}/${name}";
-  sopsRules = lib.filterAttrs (_: r: r ? secret) injections;
-  tokenRules = lib.filterAttrs (_: r: r ? token) injections;
-  ambiguousRules = lib.attrNames (lib.filterAttrs (_: r: (r ? secret) == (r ? token)) injections);
-  unknownTokens = lib.subtractLists (lib.attrNames tokens)
-    (lib.mapAttrsToList (_: r: r.token) tokenRules);
-  mintToken = pkgs.writeShellApplication {
-    name = "agent-proxy-mint-token";
-    runtimeInputs = [ pkgs.google-cloud-sdk pkgs.coreutils ];
-    text = builtins.readFile ./mint-token.sh;
-  };
-  mintCommand = name: t: lib.escapeShellArgs [
-    (lib.getExe mintToken)
-    tokenDir
-    name
-    t.account
-    (lib.concatStringsSep "," t.scopes)
-  ];
-  rulesFile = pkgs.writeText "agent-egress-proxy-rules.json" (builtins.toJSON
-    (lib.mapAttrsToList (name: r: {
-      inherit name;
-      inherit (r) placeholder hosts;
-      secret_file = secretFileOf name r;
-      reload = r ? token;
-      header = headerOf r;
-      methods = r.methods or null;
-      paths = r.paths or null;
-    }) injections));
-  interceptHosts = lib.unique (lib.concatMap (r: r.hosts) (lib.attrValues injections));
-  allowHosts = "^(${lib.concatMapStringsSep "|" lib.escapeRegex interceptHosts}):443$";
   deniedUpstream = [
     "0.0.0.0/8"
     "10.0.0.0/8"
@@ -171,10 +25,51 @@ let
     "240.0.0.0/4"
     "::/0"
   ];
+  guard = import ../agent-port-guard.nix {
+    name = "agent-proxy-guard";
+    inherit
+      port
+      tap
+      guestAddr
+      listenAddr
+      ;
+  };
+
+  injections = import ./rules.nix;
+  tokens = import ./tokens.nix;
+
+  headerOf = r: r.header or "authorization";
+  secretFileOf = name: r:
+    if r ? token then "${tokenDir}/${r.token}" else "${secretsDir}/${name}";
+  rulesFile = pkgs.writeText "agent-egress-proxy-rules.json" (builtins.toJSON
+    (lib.mapAttrsToList (name: r: {
+      inherit name;
+      inherit (r) placeholder hosts;
+      secret_file = secretFileOf name r;
+      reload = r ? token;
+      header = headerOf r;
+      methods = r.methods or null;
+      paths = r.paths or null;
+    }) injections));
+  interceptHosts = lib.unique (lib.concatMap (r: r.hosts) (lib.attrValues injections));
+  allowHosts = "^(${lib.concatMapStringsSep "|" lib.escapeRegex interceptHosts}):443$";
+
+  sopsRules = lib.filterAttrs (_: r: r ? secret) injections;
+  tokenRules = lib.filterAttrs (_: r: r ? token) injections;
+  ambiguousRules = lib.attrNames (lib.filterAttrs (_: r: (r ? secret) == (r ? token)) injections);
+  unknownTokens = lib.subtractLists (lib.attrNames tokens)
+    (lib.mapAttrsToList (_: r: r.token) tokenRules);
   placeholders = lib.mapAttrsToList (_: r: r.placeholder) injections;
   overlapping = lib.filter (a: lib.any (b: a != b && lib.hasInfix a b) placeholders) placeholders;
 in
 {
+  imports = [
+    (import ./token-refresh.nix {
+      inherit tokenDir tokens;
+      group = user;
+    })
+  ];
+
   assertions = [
     {
       assertion = overlapping == [ ];
@@ -192,7 +87,6 @@ in
       assertion = unknownTokens == [ ];
       message = "agent-egress-proxy: rules use undeclared tokens: ${toString unknownTokens}";
     }
-
   ];
 
   sops.secrets = {
@@ -209,24 +103,6 @@ in
     group = user;
   };
   users.groups.${user} = { };
-
-  systemd.tmpfiles.rules = [ "d ${tokenDir} 2750 ${tokenUser} ${user} - -" ];
-
-  systemd.services.agent-proxy-token-refresh = {
-    description = "Mint short-lived GCP access tokens for the agent egress proxy";
-    environment.CLOUDSDK_CONFIG = gcloudConfig;
-    script = lib.concatLines (lib.mapAttrsToList mintCommand tokens);
-    serviceConfig = {
-      Type = "oneshot";
-      User = tokenUser;
-      UMask = "0077";
-      ProtectSystem = "strict";
-      ProtectHome = "read-only";
-      ReadWritePaths = [ tokenDir "-${gcloudConfig}" ];
-      PrivateTmp = true;
-      NoNewPrivileges = true;
-    };
-  };
 
   systemd.services.agent-egress-proxy = {
     description = "Egress proxy for the agent microVM";
