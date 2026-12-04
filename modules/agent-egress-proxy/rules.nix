@@ -3,8 +3,8 @@
 # scopes: typesafe and the model provider API keys (anthropic, gemini, zai).
 # airbrake is unscoped and only allowed because the proxy restricts it to
 # GET under its read paths (methods/paths). A rule names either a SOPS
-# `secret` or a `token` from tokens.nix, minted by agent-proxy-token-refresh
-# and re-read by the proxy on change.
+# `secret` or a `minted` token from minted-tokens.nix, written by
+# agent-proxy-token-refresh and re-read by the proxy on change.
 # Never add jira/token (read-write).
 {
   github = {
@@ -52,7 +52,7 @@
     paths = [ "/api/v4/projects" ];
   };
   gcp = {
-    token = "gcp";
+    minted = "gcp";
     placeholder = "PLACEHOLDER-gcp";
     hosts = [
       "geminidataanalytics.googleapis.com"
@@ -67,7 +67,7 @@
     ];
   };
   gcp-chat = {
-    token = "gcp";
+    minted = "gcp";
     placeholder = "PLACEHOLDER-gda-chat";
     hosts = [
       "geminidataanalytics.googleapis.com"
@@ -80,7 +80,7 @@
     ];
   };
   ga = {
-    token = "ga";
+    minted = "ga";
     placeholder = "PLACEHOLDER-ga";
     hosts = [ "analyticsdata.googleapis.com" ];
     methods = [ "POST" ];

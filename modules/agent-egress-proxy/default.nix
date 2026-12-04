@@ -35,37 +35,37 @@ let
       ;
   };
 
-  injections = import ./rules.nix;
-  tokens = import ./tokens.nix;
+  rules = import ./rules.nix;
+  mintedTokens = import ./minted-tokens.nix;
 
   headerOf = r: r.header or "authorization";
   secretFileOf = name: r:
-    if r ? token then "${tokenDir}/${r.token}" else "${secretsDir}/${name}";
+    if r ? minted then "${tokenDir}/${r.minted}" else "${secretsDir}/${name}";
   rulesFile = pkgs.writeText "agent-egress-proxy-rules.json" (builtins.toJSON
     (lib.mapAttrsToList (name: r: {
       inherit name;
       inherit (r) placeholder hosts;
       secret_file = secretFileOf name r;
-      reload = r ? token;
+      reload = r ? minted;
       header = headerOf r;
       methods = r.methods or null;
       paths = r.paths or null;
-    }) injections));
-  interceptHosts = lib.unique (lib.concatMap (r: r.hosts) (lib.attrValues injections));
+    }) rules));
+  interceptHosts = lib.unique (lib.concatMap (r: r.hosts) (lib.attrValues rules));
   allowHosts = "^(${lib.concatMapStringsSep "|" lib.escapeRegex interceptHosts}):443$";
 
-  sopsRules = lib.filterAttrs (_: r: r ? secret) injections;
-  tokenRules = lib.filterAttrs (_: r: r ? token) injections;
-  ambiguousRules = lib.attrNames (lib.filterAttrs (_: r: (r ? secret) == (r ? token)) injections);
-  unknownTokens = lib.subtractLists (lib.attrNames tokens)
-    (lib.mapAttrsToList (_: r: r.token) tokenRules);
-  placeholders = lib.mapAttrsToList (_: r: r.placeholder) injections;
+  sopsRules = lib.filterAttrs (_: r: r ? secret) rules;
+  mintedRules = lib.filterAttrs (_: r: r ? minted) rules;
+  ambiguousRules = lib.attrNames (lib.filterAttrs (_: r: (r ? secret) == (r ? minted)) rules);
+  unknownMinted = lib.subtractLists (lib.attrNames mintedTokens)
+    (lib.mapAttrsToList (_: r: r.minted) mintedRules);
+  placeholders = lib.mapAttrsToList (_: r: r.placeholder) rules;
   overlapping = lib.filter (a: lib.any (b: a != b && lib.hasInfix a b) placeholders) placeholders;
 in
 {
   imports = [
     (import ./token-refresh.nix {
-      inherit tokenDir tokens;
+      inherit tokenDir mintedTokens;
       group = user;
     })
   ];
@@ -81,11 +81,11 @@ in
     }
     {
       assertion = ambiguousRules == [ ];
-      message = "agent-egress-proxy: rules need exactly one of secret or token: ${toString ambiguousRules}";
+      message = "agent-egress-proxy: rules need exactly one of secret or minted: ${toString ambiguousRules}";
     }
     {
-      assertion = unknownTokens == [ ];
-      message = "agent-egress-proxy: rules use undeclared tokens: ${toString unknownTokens}";
+      assertion = unknownMinted == [ ];
+      message = "agent-egress-proxy: rules use undeclared minted tokens: ${toString unknownMinted}";
     }
   ];
 

@@ -1,4 +1,4 @@
-{ tokenDir, group, tokens }:
+{ tokenDir, group, mintedTokens }:
 { config, lib, pkgs, ... }:
 let
   tokenUser = "pl";
@@ -24,7 +24,7 @@ in
   systemd.services.agent-proxy-token-refresh = {
     description = "Mint short-lived GCP access tokens for the agent egress proxy";
     environment.CLOUDSDK_CONFIG = gcloudConfig;
-    script = lib.concatLines (lib.mapAttrsToList mintCommand tokens);
+    script = lib.concatLines (lib.mapAttrsToList mintCommand mintedTokens);
     serviceConfig = {
       Type = "oneshot";
       User = tokenUser;
