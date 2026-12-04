@@ -45,7 +45,7 @@
     paths = [ "/api/v4/projects" ];
   };
   gcp = {
-    minted = "gcp";
+    gcpToken = "gcp";
     placeholder = "PLACEHOLDER-gcp";
     hosts = [
       "geminidataanalytics.googleapis.com"
@@ -60,7 +60,7 @@
     ];
   };
   gcp-chat = {
-    minted = "gcp";
+    gcpToken = "gcp";
     placeholder = "PLACEHOLDER-gda-chat";
     hosts = [
       "geminidataanalytics.googleapis.com"
@@ -73,7 +73,7 @@
     ];
   };
   ga = {
-    minted = "ga";
+    gcpToken = "ga";
     placeholder = "PLACEHOLDER-ga";
     hosts = [ "analyticsdata.googleapis.com" ];
     methods = [ "POST" ];

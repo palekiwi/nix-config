@@ -1,12 +1,12 @@
-{ tokenDir, group, mintedTokens }:
+{ tokenDir, group, gcpTokens }:
 { config, lib, pkgs, ... }:
 let
   tokenUser = "pl";
   gcloudConfig = "${config.users.users.${tokenUser}.home}/.config/spabreaks/gcloud";
   mintToken = pkgs.writeShellApplication {
-    name = "agent-proxy-mint-token";
+    name = "agent-proxy-gcp-mint-token";
     runtimeInputs = [ pkgs.google-cloud-sdk pkgs.coreutils ];
-    text = builtins.readFile ./mint-token.sh;
+    text = builtins.readFile ./gcp-mint-token.sh;
   };
   mintCommand = name: t: lib.escapeShellArgs [
     (lib.getExe mintToken)
@@ -17,14 +17,14 @@ let
   ];
 in
 {
-  _file = ./token-refresh.nix;
+  _file = ./gcp-token-refresh.nix;
 
   systemd.tmpfiles.rules = [ "d ${tokenDir} 2750 ${tokenUser} ${group} - -" ];
 
-  systemd.services.agent-proxy-token-refresh = {
+  systemd.services.agent-proxy-gcp-token-refresh = {
     description = "Mint short-lived GCP access tokens for the agent egress proxy";
     environment.CLOUDSDK_CONFIG = gcloudConfig;
-    script = lib.concatLines (lib.mapAttrsToList mintCommand mintedTokens);
+    script = lib.concatLines (lib.mapAttrsToList mintCommand gcpTokens);
     serviceConfig = {
       Type = "oneshot";
       User = tokenUser;

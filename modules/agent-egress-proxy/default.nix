@@ -7,7 +7,7 @@ let
   user = "agent-proxy";
   tapUnit = "microvm-tap-interfaces@agent.service";
   secretsDir = "/run/secrets/agent-proxy";
-  tokenDir = "/run/agent-proxy-tokens";
+  tokenDir = "/run/agent-proxy-gcp-tokens";
   deniedUpstream = [
     "0.0.0.0/8"
     "10.0.0.0/8"
@@ -36,17 +36,17 @@ let
   };
 
   rules = import ./rules.nix;
-  mintedTokens = import ./minted-tokens.nix;
+  gcpTokens = import ./gcp-tokens.nix;
 
   headerOf = r: r.header or "authorization";
   secretFileOf = name: r:
-    if r ? minted then "${tokenDir}/${r.minted}" else "${secretsDir}/${name}";
+    if r ? gcpToken then "${tokenDir}/${r.gcpToken}" else "${secretsDir}/${name}";
   rulesFile = pkgs.writeText "agent-egress-proxy-rules.json" (builtins.toJSON
     (lib.mapAttrsToList (name: r: {
       inherit name;
       inherit (r) placeholder hosts;
       secret_file = secretFileOf name r;
-      reload = r ? minted;
+      reload = r ? gcpToken;
       header = headerOf r;
       methods = r.methods or null;
       paths = r.paths or null;
@@ -55,17 +55,17 @@ let
   allowHosts = "^(${lib.concatMapStringsSep "|" lib.escapeRegex interceptHosts}):443$";
 
   sopsRules = lib.filterAttrs (_: r: r ? secret) rules;
-  mintedRules = lib.filterAttrs (_: r: r ? minted) rules;
-  ambiguousRules = lib.attrNames (lib.filterAttrs (_: r: (r ? secret) == (r ? minted)) rules);
-  unknownMinted = lib.subtractLists (lib.attrNames mintedTokens)
-    (lib.mapAttrsToList (_: r: r.minted) mintedRules);
+  gcpRules = lib.filterAttrs (_: r: r ? gcpToken) rules;
+  ambiguousRules = lib.attrNames (lib.filterAttrs (_: r: (r ? secret) == (r ? gcpToken)) rules);
+  unknownGcpTokens = lib.subtractLists (lib.attrNames gcpTokens)
+    (lib.mapAttrsToList (_: r: r.gcpToken) gcpRules);
   placeholders = lib.mapAttrsToList (_: r: r.placeholder) rules;
   overlapping = lib.filter (a: lib.any (b: a != b && lib.hasInfix a b) placeholders) placeholders;
 in
 {
   imports = [
-    (import ./token-refresh.nix {
-      inherit tokenDir mintedTokens;
+    (import ./gcp-token-refresh.nix {
+      inherit tokenDir gcpTokens;
       group = user;
     })
   ];
@@ -81,11 +81,11 @@ in
     }
     {
       assertion = ambiguousRules == [ ];
-      message = "agent-egress-proxy: rules need exactly one of secret or minted: ${toString ambiguousRules}";
+      message = "agent-egress-proxy: rules need exactly one of secret or gcpToken: ${toString ambiguousRules}";
     }
     {
-      assertion = unknownMinted == [ ];
-      message = "agent-egress-proxy: rules use undeclared minted tokens: ${toString unknownMinted}";
+      assertion = unknownGcpTokens == [ ];
+      message = "agent-egress-proxy: rules use undeclared gcp tokens: ${toString unknownGcpTokens}";
     }
   ];
 
