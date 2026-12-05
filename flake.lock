@@ -131,11 +131,11 @@
         "nvf": "nvf"
       },
       "locked": {
-        "lastModified": 1796215317,
-        "narHash": "sha256-3ioVpDBsMw35rWTinXoOomsld8n5/kp25JRDbxjroEQ=",
+        "lastModified": 1796395221,
+        "narHash": "sha256-QYAhBXKrWJDQlvXSj9ji9rIlv2bCB+K4TLRKMiky050=",
         "ref": "dev",
-        "rev": "c2af3f143df2d546529367d88a18e6964f88efee",
-        "revCount": 957,
+        "rev": "f05c1bf71396d73c213dd8a6ed5820db59f045ae",
+        "revCount": 973,
         "type": "git",
         "url": "file:///home/pl/code/palekiwi-labs/cue-platform"
       },
