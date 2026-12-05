@@ -21,13 +21,13 @@ in
 
   systemd.tmpfiles.rules = [ "d ${tokenDir} 2750 ${tokenUser} ${group} - -" ];
 
-  systemd.services.agent-proxy-gcp-token-refresh = {
+  systemd.user.services.agent-proxy-gcp-token-refresh = {
     description = "Mint short-lived GCP access tokens for the agent egress proxy";
+    unitConfig.ConditionUser = tokenUser;
     environment.CLOUDSDK_CONFIG = gcloudConfig;
     script = lib.concatLines (lib.mapAttrsToList mintCommand gcpTokens);
     serviceConfig = {
       Type = "oneshot";
-      User = tokenUser;
       UMask = "0077";
       ProtectSystem = "strict";
       ProtectHome = "read-only";
