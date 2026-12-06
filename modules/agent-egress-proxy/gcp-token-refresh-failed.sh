@@ -3,6 +3,11 @@ if [ "${SERVICE_RESULT:-}" = success ]; then
 fi
 
 timer=$1
+path=$2
+
+if [ "${TRIGGER_UNIT:-}" = "$path" ]; then
+  exit 0
+fi
 
 systemctl --user stop "$timer"
 notify-send \

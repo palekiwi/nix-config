@@ -43,7 +43,7 @@ in
       PrivateTmp = true;
       NoNewPrivileges = true;
       ExecStartPost = "${config.systemd.package}/bin/systemctl --user start --no-block ${unit}.timer";
-      ExecStopPost = "${lib.getExe onFailure} ${unit}.timer";
+      ExecStopPost = "${lib.getExe onFailure} ${unit}.timer ${unit}.path";
     };
   };
 
