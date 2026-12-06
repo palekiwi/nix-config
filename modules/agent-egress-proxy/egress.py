@@ -6,21 +6,36 @@ import time
 
 from mitmproxy import http
 
-SECRETS_DIR = os.environ["AGENT_PROXY_SECRETS_DIR"]
-
 with open(os.environ["AGENT_PROXY_RULES"]) as _fh:
     RULES = json.load(_fh)
+
+def _read_secret(path: str) -> str:
+    try:
+        with open(path) as fh:
+            return fh.read().strip()
+    except FileNotFoundError:
+        return ""
+
+def _reload_secret(rule: dict) -> None:
+    try:
+        st = os.stat(rule["secret_file"])
+        version = (st.st_ino, st.st_mtime_ns)
+        if version != rule["secret_version"]:
+            rule["secret"] = _read_secret(rule["secret_file"])
+            rule["secret_version"] = version
+    except OSError:
+        rule["secret"], rule["secret_version"] = "", None
 
 for _rule in RULES:
     _rule["hosts"] = set(_rule["hosts"])
     _rule["header"] = _rule["header"].lower()
     if _rule.get("methods") is not None:
         _rule["methods"] = {m.upper() for m in _rule["methods"]}
-    try:
-        with open(os.path.join(SECRETS_DIR, _rule["name"])) as _fh:
-            _rule["secret"] = _fh.read().strip()
-    except FileNotFoundError:
-        _rule["secret"] = ""
+    _rule["secret_version"] = None
+    if _rule["reload"]:
+        _reload_secret(_rule)
+    else:
+        _rule["secret"] = _read_secret(_rule["secret_file"])
 
 
 def _log(event: dict) -> None:
@@ -125,6 +140,8 @@ def requestheaders(flow: http.HTTPFlow) -> None:
         _deny(flow, found[0], found[1], "outside_rule_header")
         return
     for rule in RULES:
+        if rule["reload"]:
+            _reload_secret(rule)
         header = rule["header"]
         where = f"header:{header}"
         values = flow.request.headers.get_all(header)
