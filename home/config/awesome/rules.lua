@@ -106,16 +106,6 @@ awful.rules.rules = {
   },
 
   -- Secondary tasks → ultrawide_left
-  {
-    rule = { class = "kitty", name = ".*%-ocx$" },
-    callback = placement_rules.secondary(TAGS[7])
-  },
-
-  {
-    rule = { class = "kitty", name = ".*%-cast$" },
-    callback = placement_rules.secondary(TAGS[7])
-  },
-
   -- System/admin → ultrawide_right
   {
     rule = { class = "kitty", name = "/psql$" },

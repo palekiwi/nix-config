@@ -71,10 +71,6 @@
         path = "~/nix-config";
         group = "palekiwi";
       };
-      config-cast = {
-        path = "~/.config/cast";
-        sesh.startupCommand = null;
-      };
       config-cue = {
         path = "~/.config/cue";
         group = "palekiwi";
@@ -100,7 +96,6 @@
       };
       cue-plugins.path = "~/.agents/plugins/palekiwi-labs/cue-plugins";
       cue-nvim.path = "~/code/palekiwi-labs/cue.nvim";
-      cast.path = "~/code/palekiwi-labs/cast";
     };
 
     sesh = {

@@ -10,7 +10,6 @@
     ./git.nix
     ./nushell.nix
     ./nvim.nix
-    ./cast.nix
     ./oss.nix
     ./scripts.nix
     ./sesh.nix

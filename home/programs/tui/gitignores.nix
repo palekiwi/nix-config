@@ -6,7 +6,6 @@
   ".cue"
   ".ref"
   "build"
-  "cast.local.json"
   "log/test.log.0"
   "tags"
   "tags.lock"
