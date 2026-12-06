@@ -25,7 +25,7 @@
       url = "github:palekiwi-labs/cue";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    cue-platform.url = "git+file:///home/pl/code/palekiwi-labs/cue-platform?ref=dev";
+    cue-platform.url = "git+file:///home/pl/code/palekiwi-labs/cue-platform?ref=master";
     llm-agents.url = "github:numtide/llm-agents.nix";
     git-pr-sync = {
       url = "github:palekiwi-labs/git-pr-sync";
