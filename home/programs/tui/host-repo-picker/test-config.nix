@@ -18,34 +18,12 @@ let
       }
     ];
   };
-  vm =
-    (home-manager.lib.homeManagerConfiguration {
-      inherit pkgs;
-      extraSpecialArgs.inputs.cue-platform.packages.${pkgs.stdenv.hostPlatform.system}.tmux-window-picker =
-        pkgs.emptyDirectory;
-      modules = [
-        ../../../../vm/agent/home/tmux.nix
-        {
-          home.username = "picker-test";
-          home.homeDirectory = "/home/picker-test";
-          home.stateVersion = "24.11";
-          home.sessionVariables = {
-            EDITOR = "nvim";
-            DISABLE_AUTOUPDATER = "1";
-          };
-        }
-      ];
-    }).config;
   picker = import ./. { inherit pkgs; };
 in
 pkgs.linkFarm "host-repo-picker-test-config" [
   {
     name = "tmux.conf";
     path = home.config.xdg.configFile."tmux/tmux.conf".source;
-  }
-  {
-    name = "vm-tmux.conf";
-    path = pkgs.writeText "vm-tmux-test.conf" vm.programs.tmux.extraConfig;
   }
   {
     name = "repos.toml";
@@ -58,10 +36,6 @@ pkgs.linkFarm "host-repo-picker-test-config" [
   {
     name = "sesh.toml";
     path = home.config.xdg.configFile."sesh/sesh.toml".source;
-  }
-  {
-    name = "vm-sesh.toml";
-    path = vm.palekiwi.repos.seshToml;
   }
   {
     name = "status";

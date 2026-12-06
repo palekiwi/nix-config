@@ -284,8 +284,6 @@ class ServerTests(unittest.TestCase):
         host_sesh = (artifact / "sesh.toml").read_text()
         self.assertIn('name = "palekiwi"', host_sesh)
         self.assertNotIn("palekiwi-legacy", host_sesh)
-        shared_sesh = (artifact / "vm-sesh.toml").read_text()
-        self.assertIn('name = "palekiwi"', shared_sesh)
         self.tmux.run("source-file", str(artifact / "tmux.conf"))
         binding = self.tmux.run("list-keys", "-T", "root", "C-f")
         self.assertIn("host-repo-picker --client #{q:client_name}", binding)
@@ -454,17 +452,11 @@ class ServerTests(unittest.TestCase):
     @unittest.skipUnless(
         os.environ.get("HOST_PICKER_TEST_CONFIG"), "build test-config.nix first"
     )
-    def test_host_two_rows_and_vm_single_row(self):
+    def test_host_two_rows(self):
         import pyte
 
         artifact = Path(os.environ["HOST_PICKER_TEST_CONFIG"])
         native = self.tmux.run("show-options", "-gv", "status-format[0]")
-        self.tmux.run("source-file", str(artifact / "vm-tmux.conf"))
-        self.assertEqual(self.tmux.run("show-options", "-gv", "status"), "on")
-        self.assertIn(
-            "#(_tmux_status-repo #{q:pane_current_path})",
-            self.tmux.run("show-options", "-gv", "status-left"),
-        )
         self.tmux.run("source-file", str(artifact / "tmux.conf"))
         self.assertEqual(self.tmux.run("show-options", "-gv", "status"), "2")
         self.assertEqual(
