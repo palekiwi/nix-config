@@ -35,7 +35,6 @@
             (final: prev: {
               cast = inputs.cue-platform.packages.x86_64-linux.cast;
               cast-mcp-client = inputs.cue-platform.packages.x86_64-linux.cast-mcp-client;
-              cast-tui = inputs.cue-platform.packages.x86_64-linux.cast-tui;
               cue = inputs.cue-platform.packages.x86_64-linux.cue;
               git-pr-sync = inputs.git-pr-sync.packages.x86_64-linux.git-pr-sync;
               sb-scripts = inputs.sb-scripts.packages.${system}.default;
