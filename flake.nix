@@ -25,7 +25,6 @@
       url = "github:palekiwi-labs/cue";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    cue-platform.url = "git+file:///home/pl/code/palekiwi-labs/cue-platform?ref=master";
     llm-agents.url = "github:numtide/llm-agents.nix";
     git-pr-sync = {
       url = "github:palekiwi-labs/git-pr-sync";
@@ -139,12 +138,6 @@
           ];
         };
       };
-
-      homeConfigurations."pl@casm" = home-manager.lib.homeManagerConfiguration {
-      inherit pkgs;
-      extraSpecialArgs = { inherit inputs; };
-      modules = [ ./vm/agent/home ];
-    };
 
     packages.x86_64-linux = {
         local-tts = pkgs.callPackage ./home/programs/local-tts/package.nix { };
