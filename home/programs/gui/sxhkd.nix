@@ -103,10 +103,8 @@ in
       "super + control + space; t; e" = "${switchToSession} cue";
       "super + control + space; t; n" = "${switchToSession} palekiwi";
       "super + control + space; t; v" = "${switchToSession} cue-nvim";
-      "super + control + space; t; t" = "${switchToSession} cast";
       "super + control + space; t; u" = "${switchToSession} cue-platform";
 
-      "super + control + space; c; c" = "${switchToSession} config-cast";
       "super + control + space; c; n" = "${switchToSession} nix-config";
       "super + control + space; c; p" = "${switchToSession} config-pi";
 
@@ -135,7 +133,6 @@ in
       "super + space; t; e" = "${switchToAgentSession} cue";
       "super + space; t; n" = "${switchToAgentSession} palekiwi";
       "super + space; t; v" = "${switchToAgentSession} cue-nvim";
-      "super + space; t; t" = "${switchToAgentSession} cast";
       "super + space; t; u" = "${switchToAgentSession} cue-platform";
 
       "super + space; c; n" = "${switchToAgentSession} nix-config";

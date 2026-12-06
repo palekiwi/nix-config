@@ -3,9 +3,9 @@
 #
 # git init copies template entries verbatim. Repositories created while the
 # templates were home.file symlinks carry .git/hooks symlinks instead of
-# real files - dangling after store GC and never resolving inside cast
-# containers. This script installs the template hooks as real files; re-run
-# it after any template hook edit to refresh managed copies.
+# real files - dangling after store GC. This script installs the template
+# hooks as real files; re-run it after any template hook edit to refresh
+# managed copies.
 #
 # A hook is replaced only when it is a symlink or carries the managed
 # marker; hooks owned by other tooling are never touched.

@@ -6,12 +6,11 @@ def run_rofi []: list<string> -> string {
     | rofi -dmenu -i -theme-str "window { width: 40%; height: 50%; location: center; }" -p "Tmux sessions"
 }
 
-def build_options [cast: bool, tmux: bool] {
+def build_options [tmux: bool] {
     let tmux_flag = if $tmux { "--tmux" } else { "" }
     let sessions = sesh list --json $tmux_flag | from json
 
     $sessions
-    | if $cast { where Name =~ "-cast$" } else { $in }
     | each { |session|
         $"($session.Score),($session.Name),($session.Src),($session.Path)"
     }
@@ -19,10 +18,9 @@ def build_options [cast: bool, tmux: bool] {
 }
 
 def main [
-    --cast
     --tmux
 ] {
-    let choice = (build_options $cast $tmux | run_rofi)
+    let choice = (build_options $tmux | run_rofi)
 
     if ($choice | is-empty) {
         exit 1

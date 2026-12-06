@@ -222,7 +222,7 @@ end, { buffer = true, desc = "Markdown: protected line-wrap entire file" })
 -- The table wrap runs after mdformat so single-line tables are normalized
 -- first and the wrap (which re-measures trimmed cell text) emits the canonical
 -- layout; its output is fully padded, so a later mdformat pass is a no-op on
--- it. Unlike the cast sandbox original (which jumps to `gg`: ,f there is
+-- it. Unlike the sandbox original (which jumps to `gg`: ,f
 -- paste-then-read), the host keeps the cursor and viewport in place.
 -- Exposed on _G so headless tests can call it directly.
 _G.__markdown_format_all = function()
