@@ -2,12 +2,12 @@
 
 ## Branches and integration
 
-- `master` is the stable line.
-- `feat/agent-microvm` is the designated long-lived host/VM integration
-  branch. The operator rebuilds the host and agent VM from this branch.
+- `master` is the stable line and the integration branch for the host
+  and the agent VM (casm-home pins nix-config to `master`).
 - Before creating a worktree, run `git worktree list` to check existing
-  checkouts. Do feature work in `./worktrees/<branch>`, relative to the
-  repository root. Normally branch from `feat/agent-microvm` in this repo.
+  checkouts. Do feature work in a worktree at
+  `~/worktrees/palekiwi/nix-config/<branch>`, never inside the repository.
+  Normally branch from `master` in this repo.
 - Integrate ready changes by merge. Never rebase or force-push the
   integration branch. Branch changes, integration and deployment require
   authorization; this policy does not itself authorize those actions.
