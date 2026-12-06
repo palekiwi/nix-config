@@ -90,9 +90,9 @@ local base = {
   -- mod
   --{ "<A-a>",           "<cmd>Trouble<cr>",                                                          desc = "Trouble" },
   { "<A-f>",           "<cmd>Telescope live_grep hidden=false<cr>",                                 desc = "Live Grep" },
+  { "<A-j>",           "<Plug>CapsLockToggle",                                                      desc = "Toggle Capslock",                                               mode = "i" },
   { "<A-l>",           cue_utils.open_log,                                                          desc = "Open log" },
   { "<A-p>",           "<cmd>Prctl<cr>",                                                            desc = "Prctl" },
-  { "<A-u>",           "<Plug>CapsLockToggle",                                                      desc = "Toggle Capslock",                                               mode = "i" },
   { "<A-w>",           telescope_utils.search_cword,                                                desc = "Live Grep" },
   { "<A-x>",           "<cmd>BufferClose<cr>",                                                      desc = "Close Buffer All But Current" },
   { "<A-z>",           "za",                                                                        desc = "Toggle Fold" },
