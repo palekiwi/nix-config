@@ -37,14 +37,13 @@
 
 ## Agent VM user space (home-manager)
 
-- In the agent VM (casm), user space is the standalone home-manager
-  configuration `homeConfigurations."pl@casm"` (modules in
-  `vm/agent/home/`), applied inside the guest. The system config
-  (`vm/agent/`) keeps boot, network, proxy, services and the session
-  variables, rendered to `/etc/agent-vm/environment` for user services.
-- Apply home changes with `task vm-home-switch`. It repairs store paths a
-  host rebuild left missing, switches, and restarts cue-supervisor.
-- Bump cue-platform with `task vm-cue-platform-bump` (update the input,
-  commit flake.lock, switch). No VM rebuild is needed.
-- Move a package to home-manager and remove it from the system in the
-  same commit; never install it in both.
+- The agent VM (casm) user space lives in palekiwi/casm-home, checked out
+  at `~/code/palekiwi/casm-home` in the guest. Edit and apply guest home
+  changes there, never in this repository.
+- This repository keeps the casm system config (`vm/agent/`): boot,
+  network, proxy, services and the session variables, rendered to
+  `/etc/agent-vm/environment` for user services.
+- casm-home imports from this repository; this repository never imports
+  from casm-home.
+- Move a package to casm-home and remove it from the system in the same
+  change; never install it in both.
