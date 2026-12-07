@@ -4,9 +4,11 @@ pkgs.writers.writeNuBin "dmenu_remote_tmux" ''
   def main [
     host: string
     --prefix: string
+    --class: string
     --tmux
   ] {
     let prefix = ($prefix | default $host)
+    let class = ($class | default $prefix)
 
     let launcher_args = ["-dmenu" "-i" "-theme-str" "window { width: 40%; location: center; }" "-p" $"($prefix) tmux sessions"]
 
@@ -48,7 +50,7 @@ pkgs.writers.writeNuBin "dmenu_remote_tmux" ''
 
     let focused = (do { run-external "wmctrl" "-Fa" $window_title } | complete | get exit_code) == 0
     if not $focused {
-      run-external "kitty" "--class" $prefix "-e" "ssh" $host "-t" "sesh" "connect" $session_name
+      run-external "kitty" "--class" $class "-e" "ssh" $host "-t" "sesh" "connect" $session_name
     }
   }
 ''

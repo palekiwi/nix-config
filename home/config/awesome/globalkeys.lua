@@ -194,9 +194,10 @@ local globalkeys = gears.table.join(
       local c = client.focus
       if not c or not c.name then return end
 
-      local function find(title)
+      local function find(class, session)
         local function match(x)
-          return x ~= c and x.valid and x.name == title
+          return x ~= c and x.valid and x.class == class and x.name
+            and x.name:match("^[^:]+:(.+)$") == session
         end
         for _, x in ipairs(awful.client.focus.history.list) do
           if match(x) then return x end
@@ -206,17 +207,17 @@ local globalkeys = gears.table.join(
         end
       end
 
-      local session = c.name:match("^agent:(.+)$") or c.name:match("^host:(.+)$")
-      if not session then return end
+      local session = c.name:match("^[^:]+:(.+)$")
+      if not session or (c.class ~= "agent" and c.class ~= "host") then return end
 
       local target
       if c.class == "agent" then
-        target = find("host:" .. session)
+        target = find("host", session)
         if not target then
           awful.spawn({ "kitty", "--class", "host", "-e", "sesh", "connect", session })
         end
       else
-        target = find("agent:" .. session)
+        target = find("agent", session)
         if not target then
           awful.spawn({ "kitty", "--class", "agent", "-e", "ssh", "agent-vm", "-t",
             "sesh connect " .. session })

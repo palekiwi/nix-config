@@ -36,7 +36,7 @@ in
         bind-key -n C-f run-shell -b '${pkgs.tmux}/bin/tmux display-popup -c #{q:client_name} -E -w 90% -h 55% ${picker}/bin/host-repo-picker --client #{q:client_name} --session #{q:session_id}'
         bind-key w choose-tree -w
         set -g set-titles on
-        set -g set-titles-string 'host:#S'
+        set -g set-titles-string '#{host_short}:#S'
         set -g status 2
         set -g status-left ' #[fg=colour208,bold]#{host_short}#[fg=colour7,nobold]:#{session_name} '
         set -g status-left-length 40

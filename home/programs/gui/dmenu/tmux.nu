@@ -28,7 +28,7 @@ def main [
 
     let session_name = ($choice | split row " " | get 0)
 
-    let window_title = $"host:($session_name | str replace --all --regex '[.:]' '_')"
+    let window_title = $"(^hostname -s | str trim):($session_name | str replace --all --regex '[.:]' '_')"
 
     if (do { wmctrl -Fa $window_title } | complete | get exit_code) != 0 {
         kitty --class host -e sesh connect $session_name

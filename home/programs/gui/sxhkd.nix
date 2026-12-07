@@ -45,7 +45,7 @@ let
 
   switchToSession = pkgs.writeShellScript "switchToSession" ''
     session_name=$1
-    window_title="host:''${session_name//[.:]/_}"
+    window_title="$(hostname -s):''${session_name//[.:]/_}"
     wmctrl -Fa "$window_title" ||
         kitty --class host -e sesh connect "$session_name"
   '';
@@ -60,7 +60,7 @@ let
 
   switchToAgentSession = pkgs.writeShellScript "switchToAgentSession" ''
     session_name="$1"
-    window_title="agent:''${session_name//[.:]/_}"
+    window_title="casm:''${session_name//[.:]/_}"
     wmctrl -Fa "$window_title" ||
         kitty --class agent -e ssh agent-vm -t "sesh connect $session_name"
   '';
@@ -87,9 +87,9 @@ in
       "super + Return" = "${scratch}/bin/tmux-scratch";
       "super + control + Return" = "${repoPicker}/bin/host-repo-picker --desktop --group spabreaks";
       "super + alt + Return" = "${repoPicker}/bin/host-repo-picker --desktop --group palekiwi";
-      "super + shift + Return" = "dmenu_remote_tmux agent-vm --prefix agent";
+      "super + shift + Return" = "dmenu_remote_tmux agent-vm --prefix casm --class agent";
       "super + BackSpace" = "dmenu_tmux --tmux";
-      "super + control + BackSpace" = "dmenu_remote_tmux agent-vm --prefix agent --tmux";
+      "super + control + BackSpace" = "dmenu_remote_tmux agent-vm --prefix casm --class agent --tmux";
 
       "super + l" = "${switchToApp} rnote Rnote";
       "super + l + control" = "dmenu_activity_log --pr";

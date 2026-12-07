@@ -1,4 +1,4 @@
-window_name="host:scratch"
+window_name="$(hostname -s):scratch"
 
 if wmctrl -Fa "$window_name"; then
     exit 0
