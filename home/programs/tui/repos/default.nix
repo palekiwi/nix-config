@@ -42,7 +42,7 @@ let
           };
           startupCommand = mkOption {
             type = types.nullOr types.str;
-            default = "_tmux_git-repo";
+            default = null;
           };
           variants = mkOption {
             type = types.attrsOf variant;

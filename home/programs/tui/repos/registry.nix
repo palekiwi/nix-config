@@ -77,12 +77,8 @@
       config-cue = {
         path = "~/.config/cue";
         group = "palekiwi";
-        sesh.startupCommand = null;
       };
-      config-pi = {
-        path = "~/.pi";
-        sesh.startupCommand = null;
-      };
+      config-pi.path = "~/.pi";
       notes-pl.path = "~/Nextcloud-pl/Notes";
       notes-sb.path = "~/Nextcloud-sb/Notes";
       palekiwi = {
@@ -108,10 +104,7 @@
     };
 
     sesh = {
-      settings = {
-        dir_length = 2;
-        default_session.startup_command = "_tmux_git-repo";
-      };
+      settings.dir_length = 2;
       extraSessions = [
         {
           name = "haze";
