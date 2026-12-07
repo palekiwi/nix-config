@@ -214,7 +214,15 @@ local globalkeys = gears.table.join(
       if c.class == "agent" then
         target = find("host", session)
         if not target then
-          awful.spawn({ "kitty", "--class", "host", "-e", "sesh", "connect", session })
+          awful.spawn.easy_async({ "sesh", "list", "-c" }, function(out)
+            for line in out:gmatch("[^\n]+") do
+              if line:gsub("[.:]", "_") == session then
+                awful.spawn({ "kitty", "--class", "host", "-e", "sesh", "connect", line })
+                return
+              end
+            end
+            naughty.notify({ title = "counterpart", text = "no host session: " .. session })
+          end)
         end
       else
         target = find("agent", session)

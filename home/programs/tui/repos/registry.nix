@@ -69,6 +69,39 @@
         };
       };
 
+      customer-portal = {
+        path = "~/code/spabreaks/customer-portal";
+        sesh.name = "spabreaks/customer-portal";
+      };
+      esign-api = {
+        path = "~/code/spabreaks/esign-api";
+        sesh.name = "spabreaks/esign-api";
+      };
+      esign-frontend = {
+        path = "~/code/spabreaks/esign-frontend";
+        sesh.name = "spabreaks/esign-frontend";
+      };
+      reviews = {
+        path = "~/code/spabreaks/reviews";
+        sesh.name = "spabreaks/reviews";
+      };
+      sb-scripts = {
+        path = "~/code/spabreaks/sb-scripts";
+        sesh.name = "spabreaks/sb-scripts";
+      };
+      terraform = {
+        path = "~/code/spabreaks/terraform";
+        sesh.name = "spabreaks/terraform";
+      };
+      casm-home = {
+        path = "~/code/palekiwi/casm-home";
+        sesh.name = "palekiwi/casm-home";
+      };
+      data-agents = {
+        path = "~/code/palekiwi/data-agents";
+        sesh.name = "palekiwi/data-agents";
+      };
+
       nix-config = {
         sesh.name = "palekiwi/nix-config";
         path = "~/nix-config";
