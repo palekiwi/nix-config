@@ -4,7 +4,7 @@
       spabreaks-org = {
         path = "~/code/spabreaks/spabreaks-org";
         group = "spabreaks";
-        sesh.name = "spabreaks/spabreaks-org";
+        sesh.name = "palekiwi/spabreaks-org";
         sesh.startupCommand = "_tmux_spabreaks_org";
       };
       agent-sandbox = {

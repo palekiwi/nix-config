@@ -118,7 +118,7 @@ in
       "super + control + space; s; c" = "${switchToSession} spabreaks/spabreaks/console";
       "super + control + space; s; d" = "${switchToSession} spabreaks/spabreaks/dev";
       "super + control + space; s; e" = "${switchToSession} spabreaks/spabreaks";
-      "super + control + space; s; s" = "${switchToSession} spabreaks/spabreaks-org";
+      "super + control + space; s; s" = "${switchToSession} palekiwi/spabreaks-org";
       "super + control + space; s; t" = "${switchToSession} spabreaks/terraform";
 
       "super + control + space; r; d" = "${switchToSession} spabreaks/voucher-portal/dev";
