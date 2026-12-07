@@ -118,7 +118,7 @@ def valid(summary, text):
     )
 
 
-def notify_argv(executable, body, icons=None):
+def notify_argv(executable, body, icons=None, expire_time_ms=60000):
     summary = body.get("summary")
     text = body.get("body")
     source = body.get("source")
@@ -129,7 +129,7 @@ def notify_argv(executable, body, icons=None):
         executable,
         "--app-name=Agent controller",
         "--urgency=normal",
-        "--expire-time=8000",
+        f"--expire-time={expire_time_ms}",
         *([f"--icon={icon}"] if icon else []),
         "--",
         html.escape(label(summary, 100)),

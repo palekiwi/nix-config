@@ -180,11 +180,13 @@ class HostExecutor:
         gotify_url=None,
         gotify_token_file=None,
         notify_icons=None,
+        notify_expire_time_ms=60000,
     ):
         self.handy = handy
         self.wpctl = wpctl
         self.notify_send = notify_send
         self.notify_icons = notify_icons or {}
+        self.notify_expire_time_ms = notify_expire_time_ms
         self.gotify_url = gotify_url
         self.gotify_token_file = gotify_token_file
 
@@ -200,7 +202,12 @@ class HostExecutor:
             )
             return {"accepted": True, "status": status}
         if subject == "host.cmd.notify":
-            args = notify_argv(self.notify_send, body, self.notify_icons)
+            args = notify_argv(
+                self.notify_send,
+                body,
+                self.notify_icons,
+                expire_time_ms=self.notify_expire_time_ms,
+            )
         elif subject == "host.cmd.handy" and body.get("action") in ("toggle", "cancel"):
             args = [
                 self.handy,
@@ -295,6 +302,7 @@ async def serve(
     gotify_url=None,
     gotify_token_file=None,
     notify_icons=None,
+    notify_expire_time_ms=60000,
 ):
     disconnected = asyncio.Event()
 
@@ -316,7 +324,13 @@ async def serve(
         Controller(lambda s, b: request(nc, s, b), deny_agents, gotify)
         if mode == "controller"
         else HostExecutor(
-            handy, wpctl, notify_send, gotify_url, gotify_token_file, notify_icons
+            handy,
+            wpctl,
+            notify_send,
+            gotify_url,
+            gotify_token_file,
+            notify_icons,
+            notify_expire_time_ms,
         )
     )
 
@@ -407,6 +421,7 @@ def main():
     parser.add_argument("--notify-send", default="notify-send")
     parser.add_argument("--notify-icon-interactive")
     parser.add_argument("--notify-icon-headless")
+    parser.add_argument("--notify-expire-time-ms", type=int, default=60000)
     parser.add_argument("--mosquitto", default="mosquitto_sub")
     parser.add_argument("--mqtt-host", default="haze")
     parser.add_argument("--mqtt-port", type=int, default=1883)
@@ -443,6 +458,7 @@ def main():
                 )
                 if path
             },
+            args.notify_expire_time_ms,
         )
     )
 
