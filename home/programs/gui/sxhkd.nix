@@ -132,19 +132,14 @@ in
       "super + space; c; n" = "${switchToAgentSession} palekiwi/nix-config";
 
       "super + space; s; a" = "${switchToAgentSession} spabreaks/agent-sandbox";
-      "super + space; s; c" = "${switchToAgentSession} spabreaks/spabreaks/console";
-      "super + space; s; d" = "${switchToAgentSession} spabreaks/spabreaks/dev";
       "super + space; s; e" = "${switchToAgentSession} spabreaks/spabreaks";
       "super + space; s; s" = "${switchToAgentSession} palekiwi/spabreaks-org";
       "super + space; s; t" = "${switchToAgentSession} spabreaks/terraform";
 
-      "super + space; m; d" = "${switchToAgentSession} spabreaks/my-account/dev";
       "super + space; m; e" = "${switchToAgentSession} spabreaks/my-account";
 
-      "super + space; r; d" = "${switchToAgentSession} spabreaks/voucher-portal/dev";
       "super + space; r; e" = "${switchToAgentSession} spabreaks/voucher-portal";
 
-      "super + space; w; d" = "${switchToAgentSession} spabreaks/wss/dev";
       "super + space; w; e" = "${switchToAgentSession} spabreaks/wss";
 
       "super + control + space; w; d" = "${switchToSession} spabreaks/wss/dev";
