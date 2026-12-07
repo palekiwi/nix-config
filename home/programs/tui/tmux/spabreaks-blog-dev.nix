@@ -1,7 +1,7 @@
 { pkgs, ... }:
 
 pkgs.writeShellScriptBin "_tmux_spabreaks_blog_dev" ''
-  session="blog/dev"
+  session="spabreaks/blog/dev"
 
   tmux rename-window -t $session:1 dev
 

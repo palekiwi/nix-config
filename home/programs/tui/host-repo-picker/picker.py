@@ -193,8 +193,8 @@ class Tmux:
         subprocess.Popen(
             [
                 "kitty",
-                "--title",
-                repo.group,
+                "--class",
+                "host",
                 "-e",
                 *self.command,
                 "attach-session",

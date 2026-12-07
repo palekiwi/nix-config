@@ -279,8 +279,8 @@ class ServerTests(unittest.TestCase):
             sxhkd,
             r"super \+ shift \+ Return\n\s+dmenu_remote_tmux agent-vm --prefix agent\n",
         )
-        self.assertIn("switchToSession palekiwi\n", sxhkd)
-        self.assertIn("switchToAgentSession palekiwi", sxhkd)
+        self.assertIn("switchToSession palekiwi/palekiwi\n", sxhkd)
+        self.assertIn("switchToAgentSession palekiwi/palekiwi", sxhkd)
         host_sesh = (artifact / "sesh.toml").read_text()
         self.assertIn('name = "palekiwi"', host_sesh)
         self.assertNotIn("palekiwi-legacy", host_sesh)

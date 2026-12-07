@@ -45,15 +45,9 @@ let
 
   switchToSession = pkgs.writeShellScript "switchToSession" ''
     session_name=$1
-    tmux list-clients -F '#S' | grep -q "^$session_name$"
-
-    if [[ $? -eq 0 ]]; then
-        # session is already attached, focus it
-        wmctrl -Fa $session_name
-    else
-        # session is not attached, open a terminal and attach
-        kitty -T $session_name -e sesh connect $session_name
-    fi
+    window_title="host:''${session_name//[.:]/_}"
+    wmctrl -Fa "$window_title" ||
+        kitty --class host -e sesh connect "$session_name"
   '';
 
   switchToKyomuSession = pkgs.writeShellScript "switchToKyomuSession" ''
@@ -66,9 +60,9 @@ let
 
   switchToAgentSession = pkgs.writeShellScript "switchToAgentSession" ''
     session_name="$1"
-    window_name="agent:''${session_name}"
-    wmctrl -Fa "$window_name" ||
-        kitty -T "$window_name" -e ssh agent-vm -t "sesh connect $session_name"
+    window_title="agent:''${session_name//[.:]/_}"
+    wmctrl -Fa "$window_title" ||
+        kitty --class agent -e ssh agent-vm -t "sesh connect $session_name"
   '';
 
   scratch = import ./tmux-scratch.nix { inherit pkgs; };
@@ -100,12 +94,12 @@ in
       "super + l" = "${switchToApp} rnote Rnote";
       "super + l + control" = "dmenu_activity_log --pr";
 
-      "super + control + space; t; e" = "${switchToSession} cue";
-      "super + control + space; t; n" = "${switchToSession} palekiwi";
-      "super + control + space; t; v" = "${switchToSession} cue-nvim";
-      "super + control + space; t; u" = "${switchToSession} cue-platform";
+      "super + control + space; t; e" = "${switchToSession} palekiwi-labs/cue";
+      "super + control + space; t; n" = "${switchToSession} palekiwi/palekiwi";
+      "super + control + space; t; v" = "${switchToSession} palekiwi-labs/cue.nvim";
+      "super + control + space; t; u" = "${switchToSession} palekiwi-labs/cue-platform";
 
-      "super + control + space; c; n" = "${switchToSession} nix-config";
+      "super + control + space; c; n" = "${switchToSession} palekiwi/nix-config";
       "super + control + space; c; p" = "${switchToSession} config-pi";
 
       "super + control + space; m; d" = "${switchToSession} spabreaks/my-account/dev";
@@ -127,15 +121,15 @@ in
       "super + control + space; s; s" = "${switchToSession} spabreaks/spabreaks-org";
       "super + control + space; s; t" = "${switchToSession} spabreaks/terraform";
 
-      "super + control + space; r; d" = "${switchToSession} vrs/dev";
-      "super + control + space; r; e" = "${switchToSession} vrs";
+      "super + control + space; r; d" = "${switchToSession} spabreaks/voucher-portal/dev";
+      "super + control + space; r; e" = "${switchToSession} spabreaks/voucher-portal";
 
-      "super + space; t; e" = "${switchToAgentSession} cue";
-      "super + space; t; n" = "${switchToAgentSession} palekiwi";
-      "super + space; t; v" = "${switchToAgentSession} cue-nvim";
-      "super + space; t; u" = "${switchToAgentSession} cue-platform";
+      "super + space; t; e" = "${switchToAgentSession} palekiwi-labs/cue";
+      "super + space; t; n" = "${switchToAgentSession} palekiwi/palekiwi";
+      "super + space; t; v" = "${switchToAgentSession} palekiwi-labs/cue.nvim";
+      "super + space; t; u" = "${switchToAgentSession} palekiwi-labs/cue-platform";
 
-      "super + space; c; n" = "${switchToAgentSession} nix-config";
+      "super + space; c; n" = "${switchToAgentSession} palekiwi/nix-config";
 
       "super + space; s; a" = "${switchToAgentSession} spabreaks/agent-sandbox";
       "super + space; s; c" = "${switchToAgentSession} spabreaks/spabreaks/console";
@@ -147,8 +141,8 @@ in
       "super + space; m; d" = "${switchToAgentSession} spabreaks/my-account/dev";
       "super + space; m; e" = "${switchToAgentSession} spabreaks/my-account";
 
-      "super + space; r; d" = "${switchToAgentSession} vrs/dev";
-      "super + space; r; e" = "${switchToAgentSession} vrs";
+      "super + space; r; d" = "${switchToAgentSession} spabreaks/voucher-portal/dev";
+      "super + space; r; e" = "${switchToAgentSession} spabreaks/voucher-portal";
 
       "super + space; w; d" = "${switchToAgentSession} spabreaks/wss/dev";
       "super + space; w; e" = "${switchToAgentSession} spabreaks/wss";

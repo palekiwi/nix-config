@@ -94,25 +94,4 @@ awful.rules.rules = {
     rule = { class = "rnote" },
     callback = placement_rules.tablet(TAGS[12])
   },
-
-  -- Development windows → ultrawide_right
-  {
-    rule = { class = "kitty", name = "spabreaks" },
-    callback = placement_rules.development(TAGS[3])
-  },
-  {
-    rule = { class = "kitty", name = "/dev$" },
-    callback = placement_rules.development(TAGS[1])
-  },
-
-  -- Secondary tasks → ultrawide_left
-  -- System/admin → ultrawide_right
-  {
-    rule = { class = "kitty", name = "/psql$" },
-    callback = placement_rules.system(TAGS[13])
-  },
-  {
-    rule = { class = "kitty", name = "/console$" },
-    callback = placement_rules.system(TAGS[13])
-  },
 }

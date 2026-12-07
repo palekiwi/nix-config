@@ -137,7 +137,7 @@ class DesktopBindings(unittest.TestCase):
         )
         self.assertEqual(
             (self.root / "kitty").read_text().splitlines(),
-            ["-T", "scratch", "-e", "tmux", "attach-session", "-t", "=scratch"],
+            ["--class", "host", "-e", "tmux", "attach-session", "-t", "=scratch"],
         )
         self.env["TERM"] = "xterm-256color"
         pid, fd = pty.fork()
@@ -172,7 +172,7 @@ class DesktopBindings(unittest.TestCase):
         )
         self.assertFalse((self.root / "kitty").exists())
         self.assertEqual(
-            (self.root / "focus").read_text().splitlines(), ["-Fa", "scratch"]
+            (self.root / "focus").read_text().splitlines(), ["-Fa", "host:scratch"]
         )
         self.assertEqual(
             run("list-sessions", "-F", "#{session_name}"), "scratch\nscratch-other"
