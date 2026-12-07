@@ -124,6 +124,16 @@ pins. Attribution, the license text and the regeneration command are in
 `--notify-icon-interactive` and `--notify-icon-headless` Nix-store
 paths.
 
+## Display duration
+
+`programs.local-tts.cubeControl.notifyExpireTimeMs` (default `60000`)
+is how long each desktop notification stays on screen. It reaches the
+executor as `--notify-expire-time-ms <ms>` and notify-send as
+`--expire-time`, which awesome's naughty applies as given; `0` keeps the
+notification until it is dismissed. It is unrelated to the two-second
+host command expiry and the three-second subprocess timeout, and Gotify
+pushes have no display duration.
+
 ## Service agent deny list
 
 `programs.local-tts.cubeControl.notifyDenyAgents` (default
@@ -281,7 +291,9 @@ nats --server nats://127.0.0.1:4222 pub agent.evt.notification_qa.settled \
 
 Expect one notification per publish, both with the terminal icon and
 title `notification_qa`: body `── idle`, then `── aborted, error`; never
-succeeded/completed.
+succeeded/completed. Each stays for the configured expire time, a
+minute by default; `systemctl --user cat cube-host-executor` shows
+`--notify-expire-time-ms 60000`.
 
 v2 fields and the deny list:
 
@@ -371,7 +383,8 @@ systemctl --user restart cube-host-executor
 The package check runs all local-tts Python tests, including real loopback
 NATS/MQTT brokers, fixed argv/failed executor tests, malformed/oversized
 payload rejection, wording, v2 layout and fallbacks, per-source icon
-selection and `source` validation, deny list (unit and
+selection and `source` validation, the `--expire-time` default and
+override, deny list (unit and
 live), Gotify routing (interactive: notify and gotify; agent: notify
 only; denied: neither; priorities; independent channel failures), the
 executor's POST JSON and `X-Gotify-Key` header against a loopback HTTP

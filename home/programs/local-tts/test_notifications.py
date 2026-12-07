@@ -415,7 +415,7 @@ class NotificationTests(unittest.IsolatedAsyncioTestCase):
                 "/fixed/notify-send",
                 "--app-name=Agent controller",
                 "--urgency=normal",
-                "--expire-time=8000",
+                "--expire-time=60000",
                 "--",
             ],
         )
@@ -438,7 +438,7 @@ class NotificationTests(unittest.IsolatedAsyncioTestCase):
                 "/fixed/notify-send",
                 "--app-name=Agent controller",
                 "--urgency=normal",
-                "--expire-time=8000",
+                "--expire-time=60000",
                 "--icon=/fixed/terminal.png",
                 "--",
             ],
@@ -489,6 +489,21 @@ class NotificationTests(unittest.IsolatedAsyncioTestCase):
                 notify_icons=icons,
             ).handle("host.cmd.notify", {**payload, "ts": time.time()})
             spawn.assert_awaited_once_with(*iconned)
+        persistent = notify_argv("/fixed/notify-send", payload, icons, expire_time_ms=0)
+        self.assertEqual(persistent[3], "--expire-time=0")
+        self.assertEqual(persistent[:3], iconned[:3])
+        self.assertEqual(persistent[4:], iconned[4:])
+        with patch(
+            "cube_control.asyncio.create_subprocess_exec", return_value=Process()
+        ) as spawn:
+            await HostExecutor(
+                "handy",
+                "wpctl",
+                "/fixed/notify-send",
+                notify_icons=icons,
+                notify_expire_time_ms=0,
+            ).handle("host.cmd.notify", {**payload, "ts": time.time()})
+            spawn.assert_awaited_once_with(*persistent)
         with self.assertRaises(ValueError):
             notify_argv("notify-send", {"summary": "anything", "body": "x" * 257})
 
