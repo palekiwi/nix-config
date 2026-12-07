@@ -28,13 +28,9 @@ def main [
 
     let session_name = ($choice | split row " " | get 0)
 
-    if (wmctrl -l
-        | lines
-        | split column -r '\s+' window_id desktop_id machine_name title --number 4
-        | where title == $session_name
-        | is-empty) {
-        kitty -T $session_name -e sesh connect $session_name
-    } else {
-        wmctrl -Fa $session_name
+    let window_title = $"(^hostname -s | str trim):($session_name | str replace --all --regex '[.:]' '_')"
+
+    if (do { wmctrl -Fa $window_title } | complete | get exit_code) != 0 {
+        kitty --class host -e sesh connect $session_name
     }
 }

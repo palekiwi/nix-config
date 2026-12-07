@@ -1,4 +1,4 @@
-window_name="scratch"
+window_name="$(hostname -s):scratch"
 
 if wmctrl -Fa "$window_name"; then
     exit 0
@@ -9,4 +9,4 @@ if ! tmux has-session -t '=scratch' 2>/dev/null; then
         tmux has-session -t '=scratch'
 fi
 
-exec kitty -T "$window_name" -e tmux attach-session -t '=scratch'
+exec kitty --class host -e tmux attach-session -t '=scratch'

@@ -1,4 +1,5 @@
 import json
+import socket
 import os
 from pathlib import Path
 import pty
@@ -46,9 +47,9 @@ class DesktopBindings(unittest.TestCase):
             "super + Return": "/bin/tmux-scratch",
             "super + control + Return": "/bin/host-repo-picker --desktop --group spabreaks",
             "super + alt + Return": "/bin/host-repo-picker --desktop --group palekiwi",
-            "super + shift + Return": "dmenu_remote_tmux agent-vm --prefix agent",
+            "super + shift + Return": "dmenu_remote_tmux agent-vm --prefix casm --class agent",
             "super + BackSpace": "dmenu_tmux --tmux",
-            "super + control + BackSpace": "dmenu_remote_tmux agent-vm --prefix agent --tmux",
+            "super + control + BackSpace": "dmenu_remote_tmux agent-vm --prefix casm --class agent --tmux",
         }
         for key, command in expected.items():
             if command.startswith("/"):
@@ -137,7 +138,7 @@ class DesktopBindings(unittest.TestCase):
         )
         self.assertEqual(
             (self.root / "kitty").read_text().splitlines(),
-            ["-T", "scratch", "-e", "tmux", "attach-session", "-t", "=scratch"],
+            ["--class", "host", "-e", "tmux", "attach-session", "-t", "=scratch"],
         )
         self.env["TERM"] = "xterm-256color"
         pid, fd = pty.fork()
@@ -172,7 +173,7 @@ class DesktopBindings(unittest.TestCase):
         )
         self.assertFalse((self.root / "kitty").exists())
         self.assertEqual(
-            (self.root / "focus").read_text().splitlines(), ["-Fa", "scratch"]
+            (self.root / "focus").read_text().splitlines(), ["-Fa", f"{socket.gethostname().split('.')[0]}:scratch"]
         )
         self.assertEqual(
             run("list-sessions", "-F", "#{session_name}"), "scratch\nscratch-other"

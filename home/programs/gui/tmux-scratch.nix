@@ -6,6 +6,7 @@ pkgs.writeShellApplication {
     tmux
     kitty
     wmctrl
+    hostname
   ];
   text = builtins.readFile ./tmux-scratch.sh;
 }

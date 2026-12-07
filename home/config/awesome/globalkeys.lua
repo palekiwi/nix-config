@@ -194,9 +194,10 @@ local globalkeys = gears.table.join(
       local c = client.focus
       if not c or not c.name then return end
 
-      local function find(pred)
+      local function find(class, session)
         local function match(x)
-          return x ~= c and x.valid and x.class == "kitty" and x.name and pred(x.name)
+          return x ~= c and x.valid and x.class == class and x.name
+            and x.name:match("^[^:]+:(.+)$") == session
         end
         for _, x in ipairs(awful.client.focus.history.list) do
           if match(x) then return x end
@@ -206,22 +207,20 @@ local globalkeys = gears.table.join(
         end
       end
 
-      local vm = c.name:match("^agent:(.+)$")
+      local session = c.name:match("^[^:]+:(.+)$")
+      if not session or (c.class ~= "agent" and c.class ~= "host") then return end
+
       local target
-      if vm then
-        local group = vm:match("^([^/]+)")
-        target = find(function(n) return n == group end)
+      if c.class == "agent" then
+        target = find("host", session)
         if not target then
-          naughty.notify({ title = "counterpart", text = "no host window: " .. group })
+          awful.spawn({ "kitty", "--class", "host", "-e", "sesh", "connect", session })
         end
       else
-        local prefix = "agent:" .. c.name
-        target = find(function(n)
-          return n == prefix or n:sub(1, #prefix + 1) == prefix .. "/"
-        end)
+        target = find("agent", session)
         if not target then
-          awful.spawn({ "kitty", "-T", prefix, "-e", "ssh", "agent-vm", "-t",
-            "sesh connect " .. c.name })
+          awful.spawn({ "kitty", "--class", "agent", "-e", "ssh", "agent-vm", "-t",
+            "sesh connect " .. session })
         end
       end
       if target then target:jump_to() end

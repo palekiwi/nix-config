@@ -4,7 +4,7 @@
       spabreaks-org = {
         path = "~/code/spabreaks/spabreaks-org";
         group = "spabreaks";
-        sesh.name = "spabreaks/spabreaks-org";
+        sesh.name = "palekiwi/spabreaks-org";
         sesh.startupCommand = "_tmux_spabreaks_org";
       };
       agent-sandbox = {
@@ -29,6 +29,7 @@
         sesh.name = "spabreaks/data-mcp";
       };
       booking-transform = {
+        sesh.name = "spabreaks/booking-transform";
         path = "~/code/spabreaks/booking-transform";
         sesh.variants.dev.startupCommand = "_tmux_spabreaks_booking_transform_dev";
       };
@@ -38,6 +39,7 @@
         sesh.variants.dev.startupCommand = "_tmux_spabreaks_contacts_dev";
       };
       blog = {
+        sesh.name = "spabreaks/blog";
         path = "~/code/spabreaks/blog";
         sesh.variants.dev.startupCommand = "_tmux_spabreaks_blog_dev";
       };
@@ -60,7 +62,7 @@
       voucher-portal = {
         path = "~/code/spabreaks/voucher-portal";
         group = "spabreaks";
-        sesh.name = "vrs";
+        sesh.name = "spabreaks/voucher-portal";
         sesh.variants = {
           dev.startupCommand = "_tmux_spabreaks_vrs_dev";
           psql.startupCommand = "make psql";
@@ -68,41 +70,41 @@
       };
 
       nix-config = {
+        sesh.name = "palekiwi/nix-config";
         path = "~/nix-config";
         group = "palekiwi";
       };
       config-cue = {
         path = "~/.config/cue";
         group = "palekiwi";
-        sesh.startupCommand = null;
       };
-      config-pi = {
-        path = "~/.pi";
-        sesh.startupCommand = null;
-      };
+      config-pi.path = "~/.pi";
       notes-pl.path = "~/Nextcloud-pl/Notes";
       notes-sb.path = "~/Nextcloud-sb/Notes";
       palekiwi = {
+        sesh.name = "palekiwi/palekiwi";
         path = "~/code/palekiwi/palekiwi";
         group = "palekiwi";
       };
       cue = {
+        sesh.name = "palekiwi-labs/cue";
         path = "~/code/palekiwi-labs/cue";
         group = "palekiwi";
       };
       cue-platform = {
+        sesh.name = "palekiwi-labs/cue-platform";
         path = "~/code/palekiwi-labs/cue-platform";
         group = "palekiwi";
       };
       cue-plugins.path = "~/.agents/plugins/palekiwi-labs/cue-plugins";
-      cue-nvim.path = "~/code/palekiwi-labs/cue.nvim";
+      cue-nvim = {
+        path = "~/code/palekiwi-labs/cue.nvim";
+        sesh.name = "palekiwi-labs/cue.nvim";
+      };
     };
 
     sesh = {
-      settings = {
-        dir_length = 2;
-        default_session.startup_command = "_tmux_git-repo";
-      };
+      settings.dir_length = 2;
       extraSessions = [
         {
           name = "haze";
