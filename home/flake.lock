@@ -211,11 +211,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1788678142,
-        "narHash": "sha256-T1zHD3NjxZqmH3PlOvUoI4PoCRjigsBkzIq2dojm4Mo=",
+        "lastModified": 1796703222,
+        "narHash": "sha256-AfAFdwo5hsp7N0fpdIwCwd3uXca/KpNC3jzDr9Rux48=",
         "owner": "palekiwi-labs",
         "repo": "git-pr-sync",
-        "rev": "42761a5869627e88366d39d5c90c828095a9393a",
+        "rev": "6b5e3479257d01b38521a33e7ec3b3c5c8406545",
         "type": "github"
       },
       "original": {
