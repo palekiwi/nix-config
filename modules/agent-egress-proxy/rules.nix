@@ -17,8 +17,10 @@
   };
   jira = {
     secret = "jira/token_readonly";
-    placeholder = "PLACEHOLDER-jira";
+    placeholder = "SANDBOX-PLACEHOLDER-jira";
     hosts = [ "api.atlassian.com" ];
+    methods = [ "GET" ];
+    paths = [ "/ex/jira/f9c22791-6b2e-4605-b14a-74ca9f03a46a/rest/" ];
   };
   zai = {
     secret = "zai_coding_plan/api_key";
