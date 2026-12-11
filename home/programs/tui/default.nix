@@ -11,6 +11,7 @@
     ./nushell.nix
     ./nvim.nix
     ./oss.nix
+    ./readline.nix
     ./scripts.nix
     ./sesh.nix
     ./spabreaks.nix
