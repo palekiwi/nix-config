@@ -13,9 +13,6 @@
       init.defaultBranch = "master";
       pull.rebase = true;
       merge.ff = false;
-      alias.vm-pull = ''!f() { b=$(git symbolic-ref --short HEAD) && git fetch vm && git log --oneline "HEAD..vm/$b" && git merge --ff-only "vm/$b"; }; f'';
-      alias.vm-follow = ''!f() { u=$(git remote get-url vm) && h=''${u%%:*} && p=''${u#*:} && b=$(ssh "$h" "git -C '$p' symbolic-ref --short HEAD") || { echo "vm HEAD is detached" >&2; return 1; }; git fetch vm && if git show-ref --verify --quiet refs/heads/"$b"; then git switch "$b" || return 1; else git switch -c "$b" --no-track "vm/$b"; fi && git merge --ff-only "vm/$b"; }; f'';
-      alias.vm-diff = ''!f() { b=$(git symbolic-ref --short HEAD) || return 1; git fetch vm --quiet || return 1; if ! git show-ref --verify --quiet refs/remotes/vm/"$b"; then echo "vm has no branch $b" >&2; return 1; fi; echo "== host only (vm behind):"; git log --oneline "vm/$b..HEAD"; echo "== vm only (host behind):"; git log --oneline "HEAD..vm/$b"; echo "== host working tree:"; git status --short; u=$(git remote get-url vm) && h=''${u%%:*} && p=''${u#*:}; echo "== vm working tree:"; ssh "$h" "git -C '$p' status --short"; }; f'';
       # Template entries must be real files: git copies template entries
       # verbatim, and home.file can only produce symlinks - which dangle
       # after store GC.
