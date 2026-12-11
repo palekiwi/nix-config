@@ -76,3 +76,74 @@ def "cx forward" [...targets: string] { casm forward ...$targets }
 def "cx proxy status" [] { casm proxy status }
 def "cx proxy restart" [] { casm proxy restart }
 def "cx proxy logs" [] { casm proxy logs }
+
+def casm-vm-repo [] {
+  let url = (do -i { ^git remote get-url vm } | complete)
+  if $url.exit_code != 0 {
+    error make --unspanned { msg: $"no vm remote in (pwd): ($url.stderr | str trim)" }
+  }
+  let parts = ($url.stdout | str trim | split row ":" --number 2)
+  if ($parts | length) < 2 {
+    error make --unspanned { msg: $"vm remote '($parts.0)' is not host:path" }
+  }
+  { host: $parts.0, path: $parts.1 }
+}
+
+def casm-vm-branch [] {
+  let repo = (casm-vm-repo)
+  let r = (do -i { ^ssh -n $repo.host $"git -C '($repo.path)' symbolic-ref --short HEAD" } | complete)
+  if $r.exit_code != 0 {
+    error make --unspanned { msg: $"vm HEAD is detached or casm unreachable: ($r.stderr | str trim)" }
+  }
+  $r.stdout | str trim
+}
+
+def casm-local-branch [] {
+  let b = (^git branch --show-current | str trim)
+  if ($b | is-empty) {
+    error make --unspanned { msg: "local HEAD is detached" }
+  }
+  $b
+}
+
+def casm-has-ref [ref: string] {
+  (^git show-ref --verify --quiet $ref | complete).exit_code == 0
+}
+
+# Fast-forward the current branch to the same branch in the guest.
+def "cx pull" [] {
+  let b = (casm-local-branch)
+  ^git fetch vm
+  ^git log --oneline $"HEAD..vm/($b)"
+  ^git merge --ff-only $"vm/($b)"
+}
+
+# Switch to the branch the guest's root checkout is on and fast-forward it.
+def "cx follow" [] {
+  let b = (casm-vm-branch)
+  ^git fetch vm
+  if (casm-has-ref $"refs/heads/($b)") {
+    ^git switch $b
+  } else {
+    ^git switch -c $b --no-track $"vm/($b)"
+  }
+  ^git merge --ff-only $"vm/($b)"
+}
+
+# Commits and root working-tree changes that differ between host and guest.
+def "cx diff" [] {
+  let repo = (casm-vm-repo)
+  let b = (casm-local-branch)
+  ^git fetch vm --quiet
+  if not (casm-has-ref $"refs/remotes/vm/($b)") {
+    error make --unspanned { msg: $"vm has no branch ($b)" }
+  }
+  print "== host only (vm behind):"
+  ^git log --oneline $"vm/($b)..HEAD"
+  print "== vm only (host behind):"
+  ^git log --oneline $"HEAD..vm/($b)"
+  print "== host working tree:"
+  ^git status --short
+  print "== vm working tree:"
+  ^ssh -n $repo.host $"git -C '($repo.path)' status --short"
+}
