@@ -6,12 +6,15 @@ import ./scripts/git-base.nix pkgs ++ (with pkgs; [
   # its GFM / YAML-frontmatter / footnote parser plugins. Without the
   # single env, the bare mdformat binary cannot import the plugins and
   # mangles frontmatter (parses the `---` block as setext headings).
-  (python3.withPackages (ps: with ps; [
-    mdformat
-    mdformat-gfm
-    mdformat-frontmatter
-    mdformat-footnote
-  ]))
+  (writeShellScriptBin "mdformat" ''
+    exec ${python3.withPackages (ps: with ps; [
+      mdformat
+      mdformat-gfm
+      mdformat-frontmatter
+      mdformat-footnote
+    ])}/bin/mdformat "$@"
+  '')
+  basedpyright
   curl
   fd
   gcc

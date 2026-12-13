@@ -1,6 +1,8 @@
 { pkgs, ... }:
 
 {
+  imports = [ ./python.nix ];
+
   home.packages = with pkgs; [
     gnumake
     go

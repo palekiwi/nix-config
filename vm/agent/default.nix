@@ -8,6 +8,7 @@
     ./git-hooks.nix
     ./agent-nats.nix
     ../../modules/machine-role.nix
+    ../../modules/nix-ld.nix
   ];
 
   palekiwi.machineRole = "vm";

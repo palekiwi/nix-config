@@ -2,13 +2,17 @@ local lsp_flags = {
   debounce_text_changes = 150,
 }
 
-local on_attach = function(_, bufnr)
-  vim.keymap.set("n", "<C-k>", vim.lsp.buf.signature_help, { buffer = bufnr })
-  vim.keymap.set("n", "<C-space>", vim.lsp.buf.hover, { buffer = bufnr })
-  vim.keymap.set("n", "<leader>ff", function() vim.lsp.buf.format { async = true } end,
-    { buffer = bufnr, desc = "[LSP] format" })
-  vim.keymap.set("n", "<leader>dr", vim.lsp.buf.rename, { buffer = bufnr, desc = "[LSP] rename" })
-end
+vim.api.nvim_create_autocmd("LspAttach", {
+  group = vim.api.nvim_create_augroup("config_lsp_keymaps", { clear = true }),
+  callback = function(args)
+    local bufnr = args.buf
+    vim.keymap.set("n", "<C-k>", vim.lsp.buf.signature_help, { buffer = bufnr })
+    vim.keymap.set("n", "<C-space>", vim.lsp.buf.hover, { buffer = bufnr })
+    vim.keymap.set("n", "<leader>ff", function() vim.lsp.buf.format { async = true } end,
+      { buffer = bufnr, desc = "[LSP] format" })
+    vim.keymap.set("n", "<leader>dr", vim.lsp.buf.rename, { buffer = bufnr, desc = "[LSP] rename" })
+  end,
+})
 
 return {
   {
@@ -33,9 +37,21 @@ return {
             on_dir(cue_store)
           end
         end,
-        on_attach = on_attach,
         capabilities = capabilities,
         flags = lsp_flags,
+      }
+
+      vim.lsp.config.basedpyright = {
+        capabilities = capabilities,
+        flags = lsp_flags,
+      }
+
+      vim.lsp.config.ruff = {
+        capabilities = capabilities,
+        flags = lsp_flags,
+        on_attach = function(client)
+          client.server_capabilities.hoverProvider = false
+        end,
       }
 
       vim.lsp.config.cssls = {
@@ -45,7 +61,6 @@ return {
       }
 
       vim.lsp.config.elmls = {
-        on_attach = on_attach,
         capabilities = capabilities,
         flags = lsp_flags,
       }
@@ -62,25 +77,21 @@ return {
       -- }
 
       vim.lsp.config.gopls = {
-        on_attach = on_attach,
         capabilities = capabilities,
         flags = lsp_flags,
       }
 
       vim.lsp.config.lua_ls = {
-        on_attach = on_attach,
         capabilities = capabilities,
         flags = lsp_flags,
       }
 
       vim.lsp.config.nushell = {
-        on_attach = on_attach,
         capabilities = capabilities,
         flags = lsp_flags,
       }
 
       vim.lsp.config.nixd = {
-        on_attach = on_attach,
         capabilities = capabilities,
         flags = lsp_flags,
         settings = {
@@ -96,7 +107,6 @@ return {
       }
 
       vim.lsp.config.ruby_lsp = {
-        on_attach = on_attach,
         capabilities = capabilities,
         flags = lsp_flags,
         init_options = {
@@ -116,25 +126,21 @@ return {
       }
 
       vim.lsp.config.terraformls = {
-        on_attach = on_attach,
         capabilities = capabilities,
         flags = lsp_flags,
       }
 
       vim.lsp.config.ts_ls = {
-        on_attach = on_attach,
         capabilities = capabilities,
         flags = lsp_flags,
       }
 
       vim.lsp.config.taplo = {
-        on_attach = on_attach,
         capabilities = capabilities,
         flags = lsp_flags,
       }
 
       vim.lsp.config.yamlls = {
-        on_attach = on_attach,
         capabilities = capabilities,
         flags = lsp_flags,
       }
@@ -142,12 +148,14 @@ return {
       if vim.fn.executable(vim.lsp.config.cue_lsp.cmd[1]) == 1 then
         vim.lsp.enable('cue_lsp')
       end
+      vim.lsp.enable('basedpyright')
       vim.lsp.enable('eslint')
       vim.lsp.enable('gopls')
       vim.lsp.enable('lua_ls')
       vim.lsp.enable('nixd')
       vim.lsp.enable('nushell')
       vim.lsp.enable('ruby_lsp')
+      vim.lsp.enable('ruff')
       vim.lsp.enable('stimulus_ls')
       vim.lsp.enable('taplo')
       vim.lsp.enable('terraformls')

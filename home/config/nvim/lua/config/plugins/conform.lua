@@ -1,7 +1,8 @@
 -- conform.nvim: async formatting runner. Step one of the null-ls -> conform
--- migration (null-ls is archived/unmaintained). Markdown only for now; other
--- filetypes keep formatting through null-ls until they are moved over.
--- mdformat resolves from the Nix PATH (programs.neovim.extraPackages).
+-- migration (null-ls is archived/unmaintained). Markdown and Python for now;
+-- other filetypes keep formatting through null-ls until they are moved over.
+-- mdformat resolves from the Nix PATH (programs.neovim.extraPackages); ruff
+-- comes from the project's environment (its .venv on PATH).
 return {
   {
     "stevearc/conform.nvim",
@@ -9,6 +10,7 @@ return {
     opts = {
       formatters_by_ft = {
         markdown = { "mdformat" },
+        python = { "ruff_organize_imports", "ruff_format" },
       },
       -- mdformat defaults to --wrap=keep: it normalizes structure (blank
       -- lines around headings/lists, list markers, trailing whitespace)
