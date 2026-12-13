@@ -63,7 +63,7 @@ export def "run view" [run_id: int, --log, --save] {
             let name = $run_info | get workflowName
 
             let dir = $".agents/($branch)/($commit)/runs"
-            let dest = $"($dir)/($run_id)_($name | str downcase | str replace --all ' ' '-').log"
+            let dest = $"($dir)/($run_id)_($name | str lowercase | str replace --all ' ' '-').log"
 
             mkdir $dir
 
@@ -586,7 +586,7 @@ export def "review comments post" [
 
         let shas_idx = ($shas | enumerate | rename idx sha)
         for ref in ($commits | each {|c| $c | split row "..." } | flatten | where $it != "") {
-            let t = $ref | str trim --char '.' | str downcase
+            let t = $ref | str trim --char '.' | str lowercase
             let hits = $shas_idx | where {|s| $s.sha | str starts-with $t }
             if ($t !~ '^[0-9a-f]{7,40}$') {
                 $errors = $errors | append $"comment ($id): '($ref)' is not a commit hash \(7-40 hex chars\)"
@@ -599,7 +599,7 @@ export def "review comments post" [
         }
         # Range order: PR commits are oldest-first, so index(first) must be below index(last).
         let idxs = ($commits | where {|c| ($c | str contains "...") } | each {|c|
-            let ends = ($c | split row "..." | each {|t| $t | str trim --char '.' | str downcase })
+            let ends = ($c | split row "..." | each {|t| $t | str trim --char '.' | str lowercase })
             $ends | each {|t| $shas_idx | where {|s| $s.sha | str starts-with $t } | get -o idx | first }
         } | flatten)
         if (($idxs | length) mod 2) == 0 and ($idxs | length) > 0 {
@@ -678,7 +678,7 @@ export def "review comments post" [
     }
     if not $yes {
         let answer = (input $"Post ($todo | length) of ($plan | length) to ($repo)#($pr)? [y/N] ")
-        if ($answer | str downcase | str substring 0..0) != "y" {
+        if ($answer | str lowercase | str substring 0..0) != "y" {
             print "Aborted."
             return
         }
