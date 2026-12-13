@@ -87,6 +87,7 @@ $env.config = (
         $env.config.keybindings
         | append {
             name: atuin_up
+            modifier: none
             keycode: up
             mode: [emacs, vi_insert]
             event: {
