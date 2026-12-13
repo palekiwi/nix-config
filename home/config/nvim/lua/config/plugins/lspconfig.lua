@@ -41,33 +41,14 @@ return {
         flags = lsp_flags,
       }
 
-      local python = require("config.utils.python")
-
       vim.lsp.config.basedpyright = {
         capabilities = capabilities,
         flags = lsp_flags,
-        root_markers = python.root_markers,
-        before_init = function(_, config)
-          local venv_python = python.venv_bin(config.root_dir, "python")
-          if venv_python then
-            config.settings = config.settings or {}
-            config.settings.python = config.settings.python or {}
-            config.settings.python.pythonPath = venv_python
-          end
-        end,
       }
 
       vim.lsp.config.ruff = {
         capabilities = capabilities,
         flags = lsp_flags,
-        root_markers = python.root_markers,
-        cmd = function(dispatchers, config)
-          local ruff = python.venv_bin(config.root_dir, "ruff") or "ruff"
-          return vim.lsp.rpc.start({ ruff, "server" }, dispatchers, {
-            cwd = config.cmd_cwd or config.root_dir,
-            env = config.cmd_env,
-          })
-        end,
         on_attach = function(client)
           client.server_capabilities.hoverProvider = false
         end,

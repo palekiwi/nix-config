@@ -26,7 +26,6 @@ import ./scripts/git-base.nix pkgs ++ (with pkgs; [
   nodejs_24
   prettier
   ripgrep
-  ruff
   taplo
   tree-sitter
   typescript-language-server
