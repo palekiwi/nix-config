@@ -149,6 +149,7 @@ return {
         vim.lsp.enable('cue_lsp')
       end
       vim.lsp.enable('basedpyright')
+      vim.lsp.enable('elmls')
       vim.lsp.enable('eslint')
       vim.lsp.enable('gopls')
       vim.lsp.enable('lua_ls')
@@ -160,6 +161,7 @@ return {
       vim.lsp.enable('taplo')
       vim.lsp.enable('terraformls')
       vim.lsp.enable('ts_ls')
+      vim.lsp.enable('yamlls')
     end,
   }
 }

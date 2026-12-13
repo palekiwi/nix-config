@@ -13,7 +13,7 @@ return {
           --"volar",
           "yamlls",
         },
-        automatic_installation = false,
+        automatic_enable = false,
       }
     end,
   }
