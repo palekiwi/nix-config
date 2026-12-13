@@ -62,8 +62,6 @@
             ./modules/agent-nats
             inputs.microvm.nixosModules.host
             inputs.notifications-server.nixosModules.default
-            inputs.cue.nixosModules.acuity
-            { services.acuity.package = inputs.cue.packages.x86_64-linux.acuity; }
             inputs.sops-nix.nixosModules.sops
           ];
         };
