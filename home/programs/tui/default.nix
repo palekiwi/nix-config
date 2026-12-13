@@ -11,7 +11,6 @@
     ./nushell.nix
     ./nvim.nix
     ./oss.nix
-    ./python
     ./readline.nix
     ./scripts.nix
     ./sesh.nix

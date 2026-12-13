@@ -50,7 +50,8 @@ def test_import() -> None:
 EOF
 
 cat >.envrc <<'EOF'
-layout uv
+watch_file uv.lock
+source .venv/bin/activate
 EOF
 
 cat >Taskfile.yml <<'EOF'

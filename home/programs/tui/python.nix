@@ -12,6 +12,4 @@
   xdg.configFile."uv/uv.toml".text = ''
     python-preference = "only-managed"
   '';
-
-  xdg.configFile."direnv/lib/uv.sh".source = ./uv.sh;
 }
