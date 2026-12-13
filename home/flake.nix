@@ -65,12 +65,6 @@
           extraSpecialArgs = { inherit inputs pkgs-unstable; };
         };
 
-        "pl@sayuri" = home-manager.lib.homeManagerConfiguration {
-          inherit pkgs;
-          modules = [ ./users/pl/sayuri.nix ./options ];
-          extraSpecialArgs = { inherit inputs; };
-        };
-
         "pl@kyomu" = home-manager.lib.homeManagerConfiguration {
           inherit pkgs;
           modules = [ ./users/pl/kyomu.nix ./options ];

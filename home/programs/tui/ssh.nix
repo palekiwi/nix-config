@@ -3,12 +3,10 @@ let
   user = "pl";
   port = 438;
   hosts = [
-    "akemi"
     "deck"
     "haze"
     "kyomu"
     "pale"
-    "sayuri"
   ];
 in
 {

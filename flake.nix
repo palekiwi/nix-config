@@ -8,11 +8,6 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-
-    claude-desktop = {
-      url = "github:k3d3/claude-desktop-linux-flake";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     home-manager = {
       url = "github:nix-community/home-manager/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -41,29 +36,12 @@
     };
   };
 
-  outputs = { self, nixpkgs, claude-desktop, home-manager, ... }@inputs:
+  outputs = { self, nixpkgs, home-manager, ... }@inputs:
     let
       pkgs = nixpkgs.legacyPackages.x86_64-linux;
     in
     {
       nixosConfigurations = {
-        claude-vm = nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
-          modules = [
-            ./vm/claude/default.nix
-            home-manager.nixosModules.home-manager
-            {
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
-              home-manager.users.claude = import ./vm/claude/home.nix;
-            }
-          ];
-
-          specialArgs = {
-            claude-desktop-pkg = claude-desktop.packages.x86_64-linux;
-          };
-        };
-
         deck = nixpkgs.lib.nixosSystem {
           system = "x86_64-linux";
           modules = [
@@ -85,24 +63,6 @@
             inputs.microvm.nixosModules.host
             inputs.notifications-server.nixosModules.default
             inputs.cue.nixosModules.acuity
-            inputs.sops-nix.nixosModules.sops
-          ];
-        };
-
-        sayuri = nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
-          modules = [
-            ./hosts/sayuri
-            ./users/pl
-            inputs.sops-nix.nixosModules.sops
-          ];
-        };
-
-        akemi = nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
-          modules = [
-            ./hosts/akemi
-            ./users/pl
             inputs.sops-nix.nixosModules.sops
           ];
         };
@@ -130,22 +90,10 @@
             inputs.sops-nix.nixosModules.sops
           ];
         };
-
-        nagomi = nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
-          modules = [
-            ./hosts/nagomi
-          ];
-        };
       };
 
     packages.x86_64-linux = {
         local-tts = pkgs.callPackage ./home/programs/local-tts/package.nix { };
-        claude = self.nixosConfigurations.claude-vm.config.system.build.vm;
-
-        claude-spice = pkgs.writeShellScriptBin "claude-spice" ''
-          ${pkgs.spice-gtk}/bin/spicy -h localhost -p 5930
-        '';
       };
 
       checks.x86_64-linux = {
