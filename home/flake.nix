@@ -2,10 +2,10 @@
   description = "Home Manager Flake";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     cue-platform = {
@@ -20,10 +20,6 @@
       url = "git+ssh://git@github.com/spabreaks/sb-scripts.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    handy = {
-      url = "github:cjpais/Handy/14cfed8aca5d557e0d14f596846bc5bd3fc4b50f";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
   outputs = { nixpkgs, nixpkgs-unstable, home-manager, ... }@inputs:
@@ -36,7 +32,6 @@
               cue = inputs.cue-platform.packages.x86_64-linux.cue;
               git-pr-sync = inputs.git-pr-sync.packages.x86_64-linux.git-pr-sync;
               sb-scripts = inputs.sb-scripts.packages.${system}.default;
-              handy = inputs.handy.packages.x86_64-linux.default;
             })
           ];
       };

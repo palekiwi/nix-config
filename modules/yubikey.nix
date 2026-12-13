@@ -1,7 +1,7 @@
 { pkgs, ... }:
 
 {
-  services.dbus.packages = [ pkgs.gcr ]; # for gnome pinentry
+  services.dbus.packages = [ pkgs.gcr_4 ]; # for gnome pinentry
 
   programs.gnupg.agent = {
     enable = true;

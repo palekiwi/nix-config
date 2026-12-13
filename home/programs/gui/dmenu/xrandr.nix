@@ -3,7 +3,7 @@
 pkgs.writeShellApplication {
   name = "dmenu_xrandr";
   runtimeInputs = with pkgs; [
-    xorg.xrandr
+    xrandr
     coreutils
   ];
   text = ''
