@@ -229,44 +229,44 @@ def filter_prs [
     }
 
     let authors_list = if ($authors | is-not-empty) {
-        $authors | split row "," | each { |a| $a | str downcase }
+        $authors | split row "," | each { |a| $a | str lowercase }
     } else {
         []
     }
 
     let exclude_authors_list = if ($exclude_authors | is-not-empty) {
-        $exclude_authors | split row "," | each { |a| $a | str downcase }
+        $exclude_authors | split row "," | each { |a| $a | str lowercase }
     } else {
         []
     }
 
     let prs = if ($authors_list | is-not-empty) {
-        $prs | where { |pr| ($pr.author.login | str downcase) in $authors_list }
+        $prs | where { |pr| ($pr.author.login | str lowercase) in $authors_list }
     } else {
         $prs
     }
 
     let prs = if ($exclude_authors_list | is-not-empty) {
-        $prs | where { |pr| ($pr.author.login | str downcase) not-in $exclude_authors_list }
+        $prs | where { |pr| ($pr.author.login | str lowercase) not-in $exclude_authors_list }
     } else {
         $prs
     }
 
     let labels_list = if ($labels | is-not-empty) {
-        $labels | split row "," | each { |l| $l | str downcase }
+        $labels | split row "," | each { |l| $l | str lowercase }
     } else {
         []
     }
 
     let exclude_labels_list = if ($exclude_labels | is-not-empty) {
-        $exclude_labels | split row "," | each { |l| $l | str downcase }
+        $exclude_labels | split row "," | each { |l| $l | str lowercase }
     } else {
         []
     }
 
     let prs = if ($labels_list | is-not-empty) {
         $prs | where { |pr|
-            ($pr.labels | any { |l| ($l.name | str downcase) in $labels_list })
+            ($pr.labels | any { |l| ($l.name | str lowercase) in $labels_list })
         }
     } else {
         $prs
@@ -274,7 +274,7 @@ def filter_prs [
 
     let prs = if ($exclude_labels_list | is-not-empty) {
         $prs | where { |pr|
-            ($pr.labels | all { |l| ($l.name | str downcase) not-in $exclude_labels_list })
+            ($pr.labels | all { |l| ($l.name | str lowercase) not-in $exclude_labels_list })
         }
     } else {
         $prs
