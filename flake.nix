@@ -102,7 +102,6 @@
             builtins.toJSON (import ./hosts/pale/test-speech-bridge.nix { flake = self; })
           )
         );
-        gh-wrapper = import ./vm/agent/test-gh-wrapper.nix { inherit pkgs; };
         agent-nats-nixos = pkgs.testers.runNixOSTest (import ./hosts/pale/test-agent-nats-nixos.nix);
       };
 

@@ -1,7 +1,5 @@
 { pkgs, ... }:
 let
-  gh = pkgs.callPackage ./gh-wrapper.nix { };
-
   credentialHelper = pkgs.writeShellScript "git-credential-placeholder" ''
     [ "$1" = get ] || exit 0
     path=
@@ -16,8 +14,6 @@ let
   '';
 in
 {
-  environment.systemPackages = [ gh ];
-
   security.pki.certificateFiles = [ ./proxy-ca.crt ];
 
   environment.variables = import ./proxy-env.nix // {
