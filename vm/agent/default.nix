@@ -3,7 +3,7 @@
   imports = [
     ../../users/pl/default.nix
     ./session-environment.nix
-    ./home-manager.nix
+    ./packages.nix
     ./proxy.nix
     ./git-hooks.nix
     ./agent-nats.nix

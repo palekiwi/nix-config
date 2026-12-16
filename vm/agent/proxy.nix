@@ -6,7 +6,7 @@ let
     while IFS= read -r line && [ -n "$line" ]; do
       case "$line" in path=*) path="''${line#path=}" ;; esac
     done
-    case "$path" in
+    case "''${path,,}" in
       spabreaks/*) token=PLACEHOLDER-gh-spabreaks ;;
       *) token=PLACEHOLDER-github ;;
     esac
