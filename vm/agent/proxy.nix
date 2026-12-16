@@ -1,52 +1,6 @@
 { pkgs, ... }:
 let
-  ghWrapper = pkgs.writeShellScript "gh" ''
-    owner_of() {
-      local ref="''${1%.git}"
-      ref="''${ref#*://}"
-      ref="''${ref#*@}"
-      ref="''${ref/://}"
-      ref="''${ref#github.com/}"
-      printf '%s' "''${ref%%/*}"
-    }
-
-    if [ -z "$GH_TOKEN" ] || [ "$GH_TOKEN" = PLACEHOLDER-github ]; then
-      owner=
-      prev=
-      for arg in "$@"; do
-        case "$prev" in
-          -R|--repo|--owner) owner=$(owner_of "$arg") ;;
-        esac
-        case "$arg" in
-          --repo=*|--owner=*) owner=$(owner_of "''${arg#*=}") ;;
-          -R?*) owner=$(owner_of "''${arg#-R}") ;;
-          repos/*|/repos/*|orgs/*|/orgs/*|users/*|/users/*)
-            [ -n "$owner" ] || { a="''${arg#/}"; owner=$(owner_of "''${a#*/}"); } ;;
-        esac
-        prev="$arg"
-      done
-      if [ -z "$owner" ] && [ -n "$GH_REPO" ]; then
-        owner=$(owner_of "$GH_REPO")
-      fi
-      if [ -z "$owner" ]; then
-        owner=$(owner_of "$(git remote get-url origin 2>/dev/null)")
-      fi
-      case "''${owner,,}" in
-        spabreaks) export GH_TOKEN=PLACEHOLDER-gh-spabreaks ;;
-        *) export GH_TOKEN=PLACEHOLDER-github ;;
-      esac
-    fi
-    exec ${pkgs.gh}/bin/gh "$@"
-  '';
-
-  gh = pkgs.symlinkJoin {
-    name = "gh-placeholder-${pkgs.gh.version}";
-    paths = [ pkgs.gh ];
-    postBuild = ''
-      rm $out/bin/gh
-      ln -s ${ghWrapper} $out/bin/gh
-    '';
-  };
+  gh = pkgs.callPackage ./gh-wrapper.nix { };
 
   credentialHelper = pkgs.writeShellScript "git-credential-placeholder" ''
     [ "$1" = get ] || exit 0
