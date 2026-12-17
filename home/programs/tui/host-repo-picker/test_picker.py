@@ -35,13 +35,12 @@ class ConfigTests(unittest.TestCase):
         config = Path(os.environ["HOST_PICKER_TEST_CONFIG"]) / "repos.toml"
         with patch.dict(os.environ, {"HOME": "/tmp/picker-home"}):
             repos = load_repos(config)
-        self.assertEqual(len(repos), 11)
+        self.assertEqual(len(repos), 9)
         paths = {repo.identity: str(repo.path) for repo in repos}
         self.assertEqual(
             paths,
             {
                 "palekiwi/nix-config": "/tmp/picker-home/nix-config",
-                "palekiwi/palekiwi": "/tmp/picker-home/code/palekiwi/palekiwi",
                 "palekiwi/cue": "/tmp/picker-home/code/palekiwi-labs/cue",
                 "palekiwi/cue-platform": "/tmp/picker-home/code/palekiwi-labs/cue-platform",
                 "palekiwi/config-cue": "/tmp/picker-home/.config/cue",
@@ -49,7 +48,6 @@ class ConfigTests(unittest.TestCase):
                 "spabreaks/voucher-portal": "/tmp/picker-home/code/spabreaks/voucher-portal",
                 "spabreaks/my-account": "/tmp/picker-home/code/spabreaks/my-account",
                 "spabreaks/agent-sandbox": "/tmp/picker-home/code/spabreaks/agent-sandbox",
-                "spabreaks/spabreaks-org": "/tmp/picker-home/code/spabreaks/spabreaks-org",
                 "spabreaks/data-mcp": "/tmp/picker-home/code/spabreaks/data-mcp",
             },
         )
@@ -282,7 +280,10 @@ class ServerTests(unittest.TestCase):
         self.assertIn("switchToSession palekiwi/casm-home\n", sxhkd)
         self.assertIn("switchToAgentSession palekiwi/casm-home", sxhkd)
         host_sesh = (artifact / "sesh.toml").read_text()
-        self.assertIn('name = "palekiwi/palekiwi"', host_sesh)
+        self.assertIn('name = "palekiwi/casm-home"', host_sesh)
+        for retired in ("palekiwi/palekiwi", "spabreaks-org"):
+            self.assertNotIn(retired, sxhkd)
+            self.assertNotIn(retired, host_sesh)
         self.assertNotIn("palekiwi-legacy", host_sesh)
         self.tmux.run("source-file", str(artifact / "tmux.conf"))
         binding = self.tmux.run("list-keys", "-T", "root", "C-f")

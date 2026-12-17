@@ -118,7 +118,6 @@ in
       "super + control + space; s; c" = "${switchToSession} spabreaks/spabreaks/console";
       "super + control + space; s; d" = "${switchToSession} spabreaks/spabreaks/dev";
       "super + control + space; s; e" = "${switchToSession} spabreaks/spabreaks";
-      "super + control + space; s; s" = "${switchToSession} palekiwi/spabreaks-org";
       "super + control + space; s; t" = "${switchToSession} spabreaks/terraform";
 
       "super + control + space; r; d" = "${switchToSession} spabreaks/voucher-portal/dev";
@@ -133,7 +132,6 @@ in
 
       "super + space; s; a" = "${switchToAgentSession} spabreaks/agent-sandbox";
       "super + space; s; e" = "${switchToAgentSession} spabreaks/spabreaks";
-      "super + space; s; s" = "${switchToAgentSession} palekiwi/spabreaks-org";
       "super + space; s; t" = "${switchToAgentSession} spabreaks/terraform";
 
       "super + space; m; e" = "${switchToAgentSession} spabreaks/my-account";

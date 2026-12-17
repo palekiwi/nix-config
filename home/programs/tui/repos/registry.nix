@@ -1,12 +1,6 @@
 {
   palekiwi.repos = {
     entries = {
-      spabreaks-org = {
-        path = "~/code/spabreaks/spabreaks-org";
-        group = "spabreaks";
-        sesh.name = "palekiwi/spabreaks-org";
-        sesh.startupCommand = "_tmux_spabreaks_org";
-      };
       agent-sandbox = {
         path = "~/code/spabreaks/agent-sandbox";
         group = "spabreaks";
@@ -114,11 +108,6 @@
       config-pi.path = "~/.pi";
       notes-pl.path = "~/Nextcloud-pl/Notes";
       notes-sb.path = "~/Nextcloud-sb/Notes";
-      palekiwi = {
-        sesh.name = "palekiwi/palekiwi";
-        path = "~/code/palekiwi/palekiwi";
-        group = "palekiwi";
-      };
       cue = {
         sesh.name = "palekiwi-labs/cue";
         path = "~/code/palekiwi-labs/cue";
