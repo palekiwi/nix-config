@@ -95,7 +95,7 @@ in
       "super + l + control" = "dmenu_activity_log --pr";
 
       "super + control + space; t; e" = "${switchToSession} palekiwi-labs/cue";
-      "super + control + space; t; n" = "${switchToSession} palekiwi/palekiwi";
+      "super + control + space; t; n" = "${switchToSession} palekiwi/casm-home";
       "super + control + space; t; v" = "${switchToSession} palekiwi-labs/cue.nvim";
       "super + control + space; t; u" = "${switchToSession} palekiwi-labs/cue-platform";
 
@@ -125,7 +125,7 @@ in
       "super + control + space; r; e" = "${switchToSession} spabreaks/voucher-portal";
 
       "super + space; t; e" = "${switchToAgentSession} palekiwi-labs/cue";
-      "super + space; t; n" = "${switchToAgentSession} palekiwi/palekiwi";
+      "super + space; t; n" = "${switchToAgentSession} palekiwi/casm-home";
       "super + space; t; v" = "${switchToAgentSession} palekiwi-labs/cue.nvim";
       "super + space; t; u" = "${switchToAgentSession} palekiwi-labs/cue-platform";
 
