@@ -35,12 +35,13 @@ class ConfigTests(unittest.TestCase):
         config = Path(os.environ["HOST_PICKER_TEST_CONFIG"]) / "repos.toml"
         with patch.dict(os.environ, {"HOME": "/tmp/picker-home"}):
             repos = load_repos(config)
-        self.assertEqual(len(repos), 9)
+        self.assertEqual(len(repos), 10)
         paths = {repo.identity: str(repo.path) for repo in repos}
         self.assertEqual(
             paths,
             {
                 "palekiwi/nix-config": "/tmp/picker-home/nix-config",
+                "palekiwi/casm-home": "/tmp/picker-home/code/palekiwi/casm-home",
                 "palekiwi/cue": "/tmp/picker-home/code/palekiwi-labs/cue",
                 "palekiwi/cue-platform": "/tmp/picker-home/code/palekiwi-labs/cue-platform",
                 "palekiwi/config-cue": "/tmp/picker-home/.config/cue",

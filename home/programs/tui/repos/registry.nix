@@ -90,6 +90,7 @@
       casm-home = {
         path = "~/code/palekiwi/casm-home";
         sesh.name = "palekiwi/casm-home";
+        group = "palekiwi";
       };
       data-agents = {
         path = "~/code/palekiwi/data-agents";
