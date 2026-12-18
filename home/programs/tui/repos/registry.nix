@@ -71,6 +71,10 @@
         path = "~/code/spabreaks/esign-api";
         sesh.name = "spabreaks/esign-api";
       };
+      finance-tools = {
+        path = "~/code/spabreaks/finance-tools";
+        sesh.name = "spabreaks/finance-tools";
+      };
       esign-frontend = {
         path = "~/code/spabreaks/esign-frontend";
         sesh.name = "spabreaks/esign-frontend";
