@@ -83,6 +83,14 @@
         path = "~/code/spabreaks/reviews";
         sesh.name = "spabreaks/reviews";
       };
+      apache-airflow = {
+        path = "~/code/spabreaks/apache-airflow";
+        sesh.name = "spabreaks/apache-airflow";
+      };
+      bq-views = {
+        path = "~/code/spabreaks/bq-views";
+        sesh.name = "spabreaks/bq-views";
+      };
       sb-scripts = {
         path = "~/code/spabreaks/sb-scripts";
         sesh.name = "spabreaks/sb-scripts";
