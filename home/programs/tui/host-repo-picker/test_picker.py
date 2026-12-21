@@ -35,7 +35,7 @@ class ConfigTests(unittest.TestCase):
         config = Path(os.environ["HOST_PICKER_TEST_CONFIG"]) / "repos.toml"
         with patch.dict(os.environ, {"HOME": "/tmp/picker-home"}):
             repos = load_repos(config)
-        self.assertEqual(len(repos), 10)
+        self.assertEqual(len(repos), 11)
         paths = {repo.identity: str(repo.path) for repo in repos}
         self.assertEqual(
             paths,
@@ -50,6 +50,7 @@ class ConfigTests(unittest.TestCase):
                 "spabreaks/my-account": "/tmp/picker-home/code/spabreaks/my-account",
                 "spabreaks/agent-sandbox": "/tmp/picker-home/code/spabreaks/agent-sandbox",
                 "spabreaks/data-mcp": "/tmp/picker-home/code/spabreaks/data-mcp",
+                "spabreaks/terraform": "/tmp/picker-home/code/spabreaks/terraform",
             },
         )
 

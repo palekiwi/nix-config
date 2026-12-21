@@ -97,6 +97,7 @@
       };
       terraform = {
         path = "~/code/spabreaks/terraform";
+        group = "spabreaks";
         sesh.name = "spabreaks/terraform";
       };
       casm-home = {
