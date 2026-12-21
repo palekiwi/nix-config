@@ -100,13 +100,9 @@ in
       "super + control + space; t; u" = "${switchToSession} palekiwi-labs/cue-platform";
 
       "super + control + space; c; n" = "${switchToSession} palekiwi/nix-config";
-      "super + control + space; c; p" = "${switchToSession} config-pi";
 
       "super + control + space; m; d" = "${switchToSession} spabreaks/my-account/dev";
       "super + control + space; m; e" = "${switchToSession} spabreaks/my-account";
-
-      "super + control + space; n; p" = "${switchToSession} notes-pl";
-      "super + control + space; n; t" = "${switchToSession} notes-sb";
 
       "super + control + space; k; s; c" = "${switchToKyomuSession} spabreaks/spabreaks/console";
       "super + control + space; k; s; d" = "${switchToKyomuSession} spabreaks/spabreaks/dev";

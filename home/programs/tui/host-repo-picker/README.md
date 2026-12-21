@@ -29,7 +29,9 @@ window IDs or repository IDs. Neither parses padded display text for identity.
 Edit the repos registry (`home/programs/tui/repos/registry.nix`); Home
 Manager generates `~/.config/tmux/repos.toml` from it. Each table names a
 session, and each entry maps one stable repo name to an absolute or `~/`
-directory:
+directory. In the registry, entries are nested under their workspace
+(`entries.<workspace>.<repo>`), so a repo cannot be registered without one.
+An entry's `sesh.name` defaults to `<workspace>/<repo>`:
 
 ```toml
 [groups.palekiwi]

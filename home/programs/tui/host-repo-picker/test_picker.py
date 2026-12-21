@@ -35,7 +35,7 @@ class ConfigTests(unittest.TestCase):
         config = Path(os.environ["HOST_PICKER_TEST_CONFIG"]) / "repos.toml"
         with patch.dict(os.environ, {"HOME": "/tmp/picker-home"}):
             repos = load_repos(config)
-        self.assertEqual(len(repos), 10)
+        self.assertEqual(len(repos), 25)
         paths = {repo.identity: str(repo.path) for repo in repos}
         self.assertEqual(
             paths,
@@ -44,12 +44,27 @@ class ConfigTests(unittest.TestCase):
                 "palekiwi/casm-home": "/tmp/picker-home/code/palekiwi/casm-home",
                 "palekiwi/cue": "/tmp/picker-home/code/palekiwi-labs/cue",
                 "palekiwi/cue-platform": "/tmp/picker-home/code/palekiwi-labs/cue-platform",
-                "palekiwi/config-cue": "/tmp/picker-home/.config/cue",
+                "palekiwi/data-agents": "/tmp/picker-home/code/palekiwi/data-agents",
+                "palekiwi/cue-nvim": "/tmp/picker-home/code/palekiwi-labs/cue.nvim",
                 "spabreaks/spabreaks": "/tmp/picker-home/code/spabreaks/spabreaks",
                 "spabreaks/voucher-portal": "/tmp/picker-home/code/spabreaks/voucher-portal",
                 "spabreaks/my-account": "/tmp/picker-home/code/spabreaks/my-account",
                 "spabreaks/agent-sandbox": "/tmp/picker-home/code/spabreaks/agent-sandbox",
                 "spabreaks/data-mcp": "/tmp/picker-home/code/spabreaks/data-mcp",
+                "spabreaks/terraform": "/tmp/picker-home/code/spabreaks/terraform",
+                "spabreaks/booking-transform": "/tmp/picker-home/code/spabreaks/booking-transform",
+                "spabreaks/contacts": "/tmp/picker-home/code/spabreaks/contacts",
+                "spabreaks/blog": "/tmp/picker-home/code/spabreaks/blog",
+                "spabreaks/wss": "/tmp/picker-home/code/spabreaks/wss",
+                "spabreaks/wss-data": "/tmp/picker-home/code/spabreaks/wss-data",
+                "spabreaks/customer-portal": "/tmp/picker-home/code/spabreaks/customer-portal",
+                "spabreaks/esign-api": "/tmp/picker-home/code/spabreaks/esign-api",
+                "spabreaks/finance-tools": "/tmp/picker-home/code/spabreaks/finance-tools",
+                "spabreaks/esign-frontend": "/tmp/picker-home/code/spabreaks/esign-frontend",
+                "spabreaks/reviews": "/tmp/picker-home/code/spabreaks/reviews",
+                "spabreaks/apache-airflow": "/tmp/picker-home/code/spabreaks/apache-airflow",
+                "spabreaks/bq-views": "/tmp/picker-home/code/spabreaks/bq-views",
+                "spabreaks/sb-scripts": "/tmp/picker-home/code/spabreaks/sb-scripts",
             },
         )
 
