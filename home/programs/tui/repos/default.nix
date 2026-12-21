@@ -14,45 +14,34 @@ let
     options.startupCommand = mkOption { type = types.str; };
   };
 
-  entry = types.submodule (
-    { name, ... }:
-    {
-      options = {
-        path = mkOption {
-          type = types.str;
-          description = "Absolute or ~/ directory, kept as a string so it is never copied to the store.";
+  entry = types.submodule ({
+    options = {
+      path = mkOption {
+        type = types.str;
+        description = "Absolute or ~/ directory, kept as a string so it is never copied to the store.";
+      };
+      sesh = {
+        enable = mkOption {
+          type = types.bool;
+          default = true;
         };
-        group = mkOption {
+        name = mkOption {
           type = types.nullOr types.str;
           default = null;
-          description = "Host repo picker workspace; null leaves the repo out of repos.toml.";
+          description = "Defaults to <group>/<name>.";
         };
-        host.name = mkOption {
-          type = types.strMatching "[a-zA-Z0-9_-]+";
-          default = name;
+        startupCommand = mkOption {
+          type = types.nullOr types.str;
+          default = null;
         };
-        sesh = {
-          enable = mkOption {
-            type = types.bool;
-            default = true;
-          };
-          name = mkOption {
-            type = types.str;
-            default = name;
-          };
-          startupCommand = mkOption {
-            type = types.nullOr types.str;
-            default = null;
-          };
-          variants = mkOption {
-            type = types.attrsOf variant;
-            default = { };
-            description = "Extra sesh sessions named <sesh.name>/<variant> in the same path.";
-          };
+        variants = mkOption {
+          type = types.attrsOf variant;
+          default = { };
+          description = "Extra sesh sessions named <sesh.name>/<variant> in the same path.";
         };
       };
-    }
-  );
+    };
+  });
 
   session = types.submodule {
     options = {
@@ -75,43 +64,46 @@ let
       startup_command = s.startupCommand;
     };
 
-  seshEntries = lib.filter (e: e.sesh.enable) (lib.attrValues cfg.entries);
+  entries = lib.concatLists (
+    lib.mapAttrsToList (group: lib.mapAttrsToList (name: e: { inherit group name; } // e)) cfg.entries
+  );
+
+  seshName = e: if e.sesh.name == null then "${e.group}/${e.name}" else e.sesh.name;
+
+  seshEntries = lib.filter (e: e.sesh.enable) entries;
 
   sessions =
     lib.concatMap (
       e:
       [
         {
-          inherit (e.sesh) name startupCommand;
           inherit (e) path;
+          inherit (e.sesh) startupCommand;
+          name = seshName e;
         }
       ]
       ++ lib.mapAttrsToList (v: x: {
-        name = "${e.sesh.name}/${v}";
+        name = "${seshName e}/${v}";
         inherit (e) path;
         inherit (x) startupCommand;
       }) e.sesh.variants
     ) seshEntries
     ++ cfg.sesh.extraSessions;
 
-  hostEntries = lib.filter (e: e.group != null) (lib.attrValues cfg.entries);
-
-  groups = lib.foldl' (
-    acc: e: lib.recursiveUpdate acc { ${e.group}.${e.host.name} = e.path; }
-  ) { } hostEntries;
+  groups = lib.mapAttrs (group: lib.mapAttrs (name: e: e.path)) cfg.entries;
 
   duplicates =
     names: lib.attrNames (lib.filterAttrs (_: v: lib.length v > 1) (lib.groupBy lib.id names));
   seshDuplicates = duplicates (map (s: s.name) sessions);
-  hostDuplicates = duplicates (map (e: "${e.group}/${e.host.name}") hostEntries);
 in
 {
   imports = [ ./registry.nix ];
 
   options.palekiwi.repos = {
     entries = mkOption {
-      type = types.attrsOf entry;
+      type = types.attrsOf (types.attrsOf entry);
       default = { };
+      description = "Repositories keyed by picker workspace name.";
     };
     sesh = {
       extraSessions = mkOption {
@@ -140,10 +132,6 @@ in
       {
         assertion = seshDuplicates == [ ];
         message = "palekiwi.repos: duplicate sesh session names: ${toString seshDuplicates}";
-      }
-      {
-        assertion = hostDuplicates == [ ];
-        message = "palekiwi.repos: duplicate host repo names: ${toString hostDuplicates}";
       }
     ];
 
