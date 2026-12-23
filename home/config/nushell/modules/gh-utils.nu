@@ -516,7 +516,7 @@ export def "pr review" [
 #   commit; one failure aborts the whole run;
 # - a reply whose text already exists from you in the thread is skipped.
 export def "review comments post" [
-    manifest: string # Local path, or cue store address with --vm
+    manifest: string # Local path; with --vm, a cue store address or an absolute or ~/ path on the VM
     --vm           # Read the manifest from the agent VM's cue store over ssh
     --dry-run (-n) # Print what would be posted without posting
     --yes (-y)     # Post without asking for confirmation
@@ -704,16 +704,25 @@ export def "review comments post" [
 # TODO:
 # - [] display as threads with grouped replies
 # - [] fix the diff size, show only the relevant few lines sam as what the github UI shows
-def vm-artifact [address: string] {
-    if ($address | str contains "..") or not ($address =~ '^[A-Za-z0-9._/-]+$') {
-        error make { msg: $"invalid cue address: ($address)" }
+def vm-artifact [manifest: string] {
+    if ($manifest | str contains "..") or not ($manifest =~ '^~?[A-Za-z0-9._/-]+$') {
+        error make { msg: $"invalid cue address or path: ($manifest)" }
     }
-    let r = (do { ssh agent-vm head -c 1000000 $"cue/($address)" } | complete)
-    if $r.exit_code != 0 { error make { msg: $"ssh agent-vm: ($r.stderr)" } }
-    match ($address | path parse | get extension) {
-        "yaml" | "yml" => ($r.stdout | from yaml)
+    let ext = match ($manifest | split row "." | last) {
+        "yaml" | "yml" => "yaml"
+        "json" => "json"
+        _ => (error make { msg: $"manifest must be .yaml, .yml or .json: ($manifest)" })
+    }
+    let path = if ($manifest | str starts-with "/") or ($manifest | str starts-with "~/") {
+        $manifest
+    } else {
+        $"cue/($manifest)"
+    }
+    let r = (do { ssh agent-vm head -c 1000000 $path } | complete)
+    if $r.exit_code != 0 { error make { msg: $"ssh agent-vm ($path): ($r.stderr)" } }
+    match $ext {
+        "yaml" => ($r.stdout | from yaml)
         "json" => ($r.stdout | from json)
-        _ => (error make { msg: "manifest must be .yaml, .yml or .json" })
     }
 }
 
