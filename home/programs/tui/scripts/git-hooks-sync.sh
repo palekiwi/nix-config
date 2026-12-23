@@ -10,16 +10,16 @@
 # A hook is replaced only when it is a symlink or carries the managed
 # marker; hooks owned by other tooling are never touched.
 #
-# Usage: git-hooks-sync [root...]    (default: ~/code ~/nix-config)
+# Usage: git-hooks-sync [root...]    (default: ~/code)
 
 set -euo pipefail
 
-templates="${GIT_HOOKS_TEMPLATES:-${HOME}/nix-config/home/config/git/templates}/hooks"
+templates="${GIT_HOOKS_TEMPLATES:-${HOME}/code/palekiwi/nix-config/home/config/git/templates}/hooks"
 marker="# nix-config managed"
 hooks=(post-checkout post-merge post-rewrite)
 
 roots=("$@")
-[ ${#roots[@]} -gt 0 ] || roots=("$HOME/code" "$HOME/nix-config")
+[ ${#roots[@]} -gt 0 ] || roots=("$HOME/code")
 
 changed=0
 skipped=0

@@ -29,10 +29,10 @@ def pass_insert [len: int, name: string] {
 }
 
 alias ctc = cat_to_clipboard
-alias hms = home-manager switch --flake $"($nu.home-dir)/nix-config/home#(whoami)@(hostname -s)"
+alias hms = home-manager switch --flake $"($nu.home-dir)/code/palekiwi/nix-config/home#(whoami)@(hostname -s)"
 alias pc = pass -c
 alias pgpom = pass git push origin master
 alias pgpul = pass git pull origin master
 alias pi = pass_insert
-alias rebuild = sudo nixos-rebuild switch --flake $"($nu.home-dir)/nix-config#(hostname -s)"
+alias rebuild = sudo nixos-rebuild switch --flake $"($nu.home-dir)/code/palekiwi/nix-config#(hostname -s)"
 alias xo = xdg-open

@@ -17,7 +17,7 @@
       # verbatim, and home.file can only produce symlinks - which dangle
       # after store GC.
       init.templateDir =
-        "${config.home.homeDirectory}/nix-config/home/config/git/templates";
+        "${config.home.homeDirectory}/code/palekiwi/nix-config/home/config/git/templates";
     };
     signing = {
       key = "848E5BB30B98EB1D2714BCCB44766C74B3546A52";
