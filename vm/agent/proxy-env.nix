@@ -10,4 +10,6 @@ in
   no_proxy = noProxy;
   NO_PROXY = noProxy;
   NODE_EXTRA_CA_CERTS = "/etc/ssl/certs/ca-certificates.crt";
+  SANDBOX_PROXY_URL = proxy;
+  SANDBOX_CA_BUNDLE = "/etc/ssl/certs/ca-certificates.crt";
 }
