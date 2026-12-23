@@ -3,6 +3,7 @@
     entries = {
       spabreaks = {
         agent-sandbox.path = "~/code/spabreaks/agent-sandbox";
+        agent-sandbox-home.path = "~/code/spabreaks/agent-sandbox-home";
         spabreaks = {
           path = "~/code/spabreaks/spabreaks";
           sesh.variants = {
