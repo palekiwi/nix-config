@@ -60,7 +60,7 @@
       palekiwi = {
         casm-home.path = "~/code/palekiwi/casm-home";
         data-agents.path = "~/code/palekiwi/data-agents";
-        nix-config.path = "~/nix-config";
+        nix-config.path = "~/code/palekiwi/nix-config";
         cue = {
           path = "~/code/palekiwi-labs/cue";
           sesh.name = "palekiwi-labs/cue";

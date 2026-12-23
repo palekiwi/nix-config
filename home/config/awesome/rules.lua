@@ -79,19 +79,17 @@ awful.rules.rules = {
     },
   },
 
-  -- Assign clients to tags using role-based placement system
-
-  -- Communication apps → external monitor (or ultrawide_left fallback)
-  {
-    rule = { class = "Signal" },
-    callback = placement_rules.communication(TAGS[10])
-  },
+  -- Communication apps: both on the secondary screen, each on its own tag
   {
     rule = { class = "Slack" },
     callback = placement_rules.communication(TAGS[10])
   },
   {
+    rule = { class = "Signal" },
+    callback = placement_rules.communication(TAGS[12])
+  },
+  {
     rule = { class = "rnote" },
-    callback = placement_rules.tablet(TAGS[12])
+    callback = placement_rules.tablet(TAGS[6])
   },
 }
