@@ -227,7 +227,7 @@ this is not a new arbitrary-command capability or a per-publisher ACL.
 From the host worktree already on feat/agent-nats:
 
 ```sh
-cd /home/pl/nix-config/worktrees/feat/agent-nats
+cd ~/worktrees/palekiwi/nix-config/feat/agent-nats
 git fetch vm
 git status --short --branch
 git log --oneline --left-right HEAD...vm/feat/agent-nats
