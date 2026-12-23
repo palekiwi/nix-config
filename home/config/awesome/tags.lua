@@ -125,7 +125,6 @@ local ultrawide_left = {
     master_fill_policy = "expand",
     master_width_factor = 0.5,
     gap = 0,
-    selected = true,
   },
   {
     name = TAGS[11],
@@ -140,6 +139,7 @@ local ultrawide_left = {
     layout = LAYOUT_MAX,
     master_width_factor = 0.5,
     gap = 0,
+    selected = true,
   },
   {
     name = TAGS[12],
