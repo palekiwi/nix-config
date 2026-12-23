@@ -15,6 +15,7 @@
     ./scripts.nix
     ./sesh.nix
     ./spabreaks.nix
+    ./spabreaks-envrc.nix
     ./ssh.nix
     ./starship.nix
     ./taskwarrior.nix

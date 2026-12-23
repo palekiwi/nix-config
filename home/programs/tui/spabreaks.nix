@@ -5,17 +5,8 @@ with lib;
 let
   cfg = config.modules.spabreaks;
 
-  commonSpabreaksFiles = {
-    "code/spabreaks/.envrc".source = ../../config/spabreaks/.envrc;
-    # "code/spabreaks/.gitconfig".source = ../../config/spabreaks/.gitconfig;
-    # "code/spabreaks/.gitignore".text = import ../../config/spabreaks/.gitignore.nix;
-  };
-
   projectConfigs = {
     booking-transform = {
-      files = {
-        # ".envrc" = ../../config/spabreaks/booking-transform/.envrc;
-      };
       gitHooks = {
         post-checkout = ../../config/spabreaks/git/hooks/post-checkout;
         post-merge = ../../config/spabreaks/git/hooks/post-merge;
@@ -23,9 +14,6 @@ let
     };
 
     customer-portal = {
-      files = {
-        ".envrc" = ../../config/spabreaks/customer-portal/.envrc;
-      };
       gitHooks = {
         post-checkout = ../../config/spabreaks/git/hooks/post-checkout;
         post-merge = ../../config/spabreaks/git/hooks/post-merge;
@@ -33,9 +21,6 @@ let
     };
 
     esign-api = {
-      files = {
-        ".envrc" = ../../config/spabreaks/esign-api/.envrc;
-      };
       gitHooks = {
         post-checkout = ../../config/spabreaks/git/hooks/post-checkout;
         post-merge = ../../config/spabreaks/git/hooks/post-merge;
@@ -43,9 +28,6 @@ let
     };
 
     esign-frontend = {
-      files = {
-        ".envrc" = ../../config/spabreaks/esign-frontend/.envrc;
-      };
       gitHooks = {
         post-checkout = ../../config/spabreaks/git/hooks/post-checkout;
         post-merge = ../../config/spabreaks/git/hooks/post-merge;
@@ -53,9 +35,6 @@ let
     };
 
     my-account = {
-      files = {
-        ".envrc" = ../../config/spabreaks/my-account/.envrc;
-      };
       gitHooks = {
         post-checkout = ../../config/spabreaks/git/hooks/post-checkout;
         post-merge = ../../config/spabreaks/git/hooks/post-merge;
@@ -63,9 +42,6 @@ let
     };
 
     voucher-portal = {
-      files = {
-        ".envrc" = ../../config/spabreaks/voucher-portal/.envrc;
-      };
       gitHooks = {
         post-checkout = ../../config/spabreaks/git/hooks/post-checkout;
         post-merge = ../../config/spabreaks/git/hooks/post-merge;
@@ -73,9 +49,6 @@ let
     };
 
     spabreaks = {
-      files = {
-        ".envrc" = ../../config/spabreaks/spabreaks/.envrc;
-      };
       gitHooks = {
         pre-commit = ../../config/spabreaks/spabreaks/git/hooks/pre-commit;
         post-checkout = ../../config/spabreaks/git/hooks/post-checkout;
@@ -83,21 +56,7 @@ let
       };
     };
 
-    # spabreaks-static = {
-    #   files = {
-    #     ".envrc" = ../../config/spabreaks/spabreaks/.envrc;
-    #   };
-    #   gitHooks = {
-    #     pre-commit = ../../config/spabreaks/spabreaks/git/hooks/pre-commit;
-    #     post-checkout = ../../config/spabreaks/git/hooks/post-checkout;
-    #     post-merge = ../../config/spabreaks/git/hooks/post-merge;
-    #   };
-    # };
-
     terraform = {
-      files = {
-        ".envrc" = ../../config/spabreaks/terraform/.envrc;
-      };
       gitHooks = {
         post-checkout = ../../config/spabreaks/git/hooks/post-checkout;
         post-merge = ../../config/spabreaks/git/hooks/post-merge;
@@ -105,9 +64,6 @@ let
     };
 
     wss = {
-      files = {
-        ".envrc" = ../../config/spabreaks/wss/.envrc;
-      };
       gitHooks = {
         post-checkout = ../../config/spabreaks/git/hooks/post-checkout;
         post-merge = ../../config/spabreaks/git/hooks/post-merge;
@@ -118,16 +74,11 @@ let
   mkProjectFiles = projectName: config: let
     basePath = "code/spabreaks/${projectName}";
   in
-    (lib.optionalAttrs (config ? files) (
-      lib.mapAttrs' (fileName: filePath:
-        lib.nameValuePair "${basePath}/${fileName}" { source = filePath; }
-      ) config.files
-    ))
-    // (lib.optionalAttrs (config ? gitHooks) (
+    lib.optionalAttrs (config ? gitHooks) (
       lib.mapAttrs' (hookName: hookPath:
         lib.nameValuePair "${basePath}/.git/hooks/${hookName}" { source = hookPath; }
       ) config.gitHooks
-    ));
+    );
 
   allProjectFiles = lib.foldl' (acc: name:
     acc // (mkProjectFiles name projectConfigs.${name})
@@ -152,6 +103,6 @@ in
       slack
     ] ++ (import ./scripts/spabreaks/default.nix { inherit pkgs; });
 
-    # home.file = commonSpabreaksFiles // allProjectFiles;
+    # home.file = allProjectFiles;
   };
 }

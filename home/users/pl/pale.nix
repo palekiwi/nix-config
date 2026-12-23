@@ -24,6 +24,19 @@
       kitty.enable = true;
       oss.enable = true;
       spabreaks.enable = true;
+      spabreaks.envrc = {
+        enable = true;
+        local.common = ''
+          export BROWSER="google-chrome-stable"
+        '';
+        local.repos.spabreaks = ''
+          export CLOUDSDK_CONFIG="$PWD/deployment/gcloud"
+          export GOOGLE_APPLICATION_CREDENTIALS="$CLOUDSDK_CONFIG/application_default_credentials.json"
+          export KUBECONFIG="$PWD/deployment/kube/config.yaml"
+          export CLOUDSDK_PYTHON_SITEPACKAGES=1
+          export SPABREAKS_INTEGRATION_BRANCH=
+        '';
+      };
     };
 
     services.handy = {
