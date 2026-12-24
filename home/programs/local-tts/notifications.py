@@ -129,7 +129,7 @@ def notify_argv(executable, body, icons=None, expire_time_ms=60000):
         executable,
         "--app-name=Agent controller",
         "--urgency=normal",
-        f"--expire-time={expire_time_ms}",
+        f"--expire-time={0 if source == 'interactive' else expire_time_ms}",
         *([f"--icon={icon}"] if icon else []),
         "--",
         html.escape(label(summary, 100)),
