@@ -48,8 +48,8 @@ class DesktopBindings(unittest.TestCase):
             "super + control + Return": "/bin/host-repo-picker --desktop --group spabreaks",
             "super + alt + Return": "/bin/host-repo-picker --desktop --group palekiwi",
             "super + shift + Return": "dmenu_remote_tmux agent-vm --prefix casm --class agent",
-            "super + BackSpace": "dmenu_tmux --tmux",
-            "super + control + BackSpace": "dmenu_remote_tmux agent-vm --prefix casm --class agent --tmux",
+            "super + BackSpace": "dmenu_remote_projects agent-vm --prefix casm --class agent",
+            "super + control + BackSpace": "dmenu_tmux --tmux",
         }
         for key, command in expected.items():
             if command.startswith("/"):

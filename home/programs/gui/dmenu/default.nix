@@ -7,6 +7,7 @@
   (import ./process.nix { inherit pkgs; })
   (import ./quit.nix { inherit pkgs; })
   (import ./remote-tmux.nix { inherit pkgs; })
+  (import ./remote-projects.nix { inherit pkgs; })
   (import ./dmenu_wrapped_run.nix { inherit pkgs; })
   (import ./tmux.nix { inherit pkgs; })
   (import ./windows.nix { inherit pkgs; })
