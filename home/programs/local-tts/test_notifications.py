@@ -415,7 +415,7 @@ class NotificationTests(unittest.IsolatedAsyncioTestCase):
                 "/fixed/notify-send",
                 "--app-name=Agent controller",
                 "--urgency=normal",
-                "--expire-time=8000",
+                "--expire-time=0",
                 "--",
             ],
         )
@@ -438,7 +438,7 @@ class NotificationTests(unittest.IsolatedAsyncioTestCase):
                 "/fixed/notify-send",
                 "--app-name=Agent controller",
                 "--urgency=normal",
-                "--expire-time=8000",
+                "--expire-time=0",
                 "--icon=/fixed/terminal.png",
                 "--",
             ],
@@ -489,6 +489,30 @@ class NotificationTests(unittest.IsolatedAsyncioTestCase):
                 notify_icons=icons,
             ).handle("host.cmd.notify", {**payload, "ts": time.time()})
             spawn.assert_awaited_once_with(*iconned)
+        timed = notify_argv("/fixed/notify-send", headless, icons)
+        self.assertEqual(timed[3], "--expire-time=60000")
+        custom = notify_argv("/fixed/notify-send", headless, icons, expire_time_ms=5000)
+        self.assertEqual(custom[3], "--expire-time=5000")
+        self.assertEqual(custom[:3] + custom[4:], timed[:3] + timed[4:])
+        self.assertEqual(
+            notify_argv("/fixed/notify-send", {"summary": "x", "body": ""})[3],
+            "--expire-time=60000",
+        )
+        self.assertEqual(
+            notify_argv("/fixed/notify-send", payload, icons, expire_time_ms=5000),
+            iconned,
+        )
+        with patch(
+            "cube_control.asyncio.create_subprocess_exec", return_value=Process()
+        ) as spawn:
+            await HostExecutor(
+                "handy",
+                "wpctl",
+                "/fixed/notify-send",
+                notify_icons=icons,
+                notify_expire_time_ms=5000,
+            ).handle("host.cmd.notify", {**headless, "ts": time.time()})
+            spawn.assert_awaited_once_with(*custom)
         with self.assertRaises(ValueError):
             notify_argv("notify-send", {"summary": "anything", "body": "x" * 257})
 

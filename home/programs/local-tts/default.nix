@@ -34,6 +34,11 @@ in
       ];
       description = "cue-agent agent names whose settled events never notify; events without an agent always notify.";
     };
+    cubeControl.notifyExpireTimeMs = lib.mkOption {
+      type = lib.types.ints.between 0 2147483647;
+      default = 60000;
+      description = "Milliseconds a non-interactive desktop notification stays on screen (notify-send --expire-time); 0 keeps it until dismissed. Interactive session notifications never expire.";
+    };
     cubeControl.gotify = {
       enable = lib.mkEnableOption "Gotify pushes for settled events without an agent, alongside the desktop notification";
       url = lib.mkOption {
@@ -165,6 +170,8 @@ in
                   "${./icons/notification-interactive.png}"
                   "--notify-icon-headless"
                   "${./icons/notification-headless.png}"
+                  "--notify-expire-time-ms"
+                  (toString cfg.cubeControl.notifyExpireTimeMs)
                 ]
                 ++ lib.optionals (name == "cube-host-executor" && gotify.enable) [
                   "--gotify-url"
