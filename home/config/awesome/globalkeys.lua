@@ -214,14 +214,55 @@ local globalkeys = gears.table.join(
       if c.class == "agent" then
         target = find("host", session)
         if not target then
-          awful.spawn.easy_async({ "sesh", "list", "-c" }, function(out)
-            for line in out:gmatch("[^\n]+") do
-              if line:gsub("[.:]", "_") == session then
-                awful.spawn({ "kitty", "--class", "host", "-e", "sesh", "connect", line })
-                return
-              end
+          local function connect(name)
+            local open = find("host", (name:gsub("[.:]", "_")))
+            if open then return open:jump_to() end
+            awful.spawn({ "kitty", "--class", "host", "-e", "sesh", "connect", name })
+          end
+          awful.spawn.easy_async({ "sesh", "list", "-c", "-j" }, function(out)
+            local home = os.getenv("HOME") .. "/"
+            local configured = {}
+            for name, path in out:gmatch('"Name":"([^"]*)","Path":"([^"]*)"') do
+              if name:gsub("[.:]", "_") == session then return connect(name) end
+              configured[#configured + 1] = {
+                name = name,
+                rel = path:sub(1, #home) == home and path:sub(#home + 1) or nil,
+              }
             end
-            naughty.notify({ title = "counterpart", text = "no host session: " .. session })
+            local function resolve(path)
+              local rel = path:match("^/home/[^/]+/(.+)$")
+              if not rel then return end
+              rel = rel:gsub("^worktrees/", "code/")
+              local best
+              for _, s in ipairs(configured) do
+                local p = s.rel
+                if p and (rel == p or rel:sub(1, #p + 1) == p .. "/")
+                  and (not best or #p > #best.rel) then
+                  best = s
+                end
+              end
+              return best and best.name
+            end
+            awful.spawn.easy_async({ "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=2",
+              "agent-vm", "tmux", "list-windows", "-t", "'" .. session .. "'",
+              "-F", "'#{window_active} #{@pi_workdir}'" }, function(windows)
+              local active, first
+              for flag, path in windows:gmatch("([01]) ?([^\n]*)") do
+                if path ~= "" then
+                  if flag == "1" then active = path end
+                  first = first or path
+                end
+              end
+              local repo = session:match("^[^/]+/[^/]+")
+              local name = (active and resolve(active)) or (first and resolve(first))
+              if not name and repo then
+                for _, s in ipairs(configured) do
+                  if s.name == repo then name = repo end
+                end
+              end
+              if name then return connect(name) end
+              naughty.notify({ title = "counterpart", text = "no host session: " .. session })
+            end)
           end)
         end
       else
