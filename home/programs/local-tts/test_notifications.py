@@ -517,6 +517,67 @@ class NotificationTests(unittest.IsolatedAsyncioTestCase):
             notify_argv("notify-send", {"summary": "anything", "body": "x" * 257})
 
 
+    async def test_interactive_notifications_carry_session_key(self):
+        calls = []
+
+        async def call(subject, payload):
+            calls.append((subject, payload))
+            return {"accepted": True}
+
+        await Controller(call).handle("agent.evt.session-qa.settled", event())
+        await Controller(call).handle(
+            "agent.evt.session-qa.settled", event(agent="builder")
+        )
+        self.assertEqual(calls[0][1]["key"], "session-qa")
+        self.assertNotIn("key", calls[1][1])
+
+    def test_keyed_argv(self):
+        body = {"summary": "x", "body": "", "source": "interactive", "key": "s"}
+        self.assertEqual(
+            notify_argv("/n", body)[3:],
+            ["--expire-time=0", "--print-id", "--", "x", ""],
+        )
+        self.assertEqual(
+            notify_argv("/n", body, replace_id=42)[3:],
+            ["--expire-time=0", "--print-id", "--replace-id=42", "--", "x", ""],
+        )
+        self.assertNotIn(
+            "--replace-id=42",
+            notify_argv("/n", {"summary": "x", "body": ""}, replace_id=42),
+        )
+        for key in ("", 7, "k" * 513):
+            with self.assertRaises(ValueError):
+                notify_argv("/n", {**body, "key": key})
+
+    async def test_executor_replaces_per_key(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "calls"
+            executable = Path(directory) / "notify"
+            executable.write_text(
+                f'#!/bin/sh\nprintf "%s\\n" "$*" >> {output}\n'
+                f'echo $(( $(wc -l < {output}) + 10 ))\n'
+            )
+            executable.chmod(0o700)
+            executor = HostExecutor("handy", "wpctl", str(executable))
+
+            async def send(key):
+                body = {"summary": "x", "body": "", "source": "interactive"}
+                if key:
+                    body["key"] = key
+                return await executor.handle(
+                    "host.cmd.notify", {**body, "ts": time.time()}
+                )
+
+            for key in ("a", "a", "b", "a", None):
+                self.assertTrue((await send(key))["accepted"])
+            calls = output.read_text().splitlines()
+            self.assertNotIn("--replace-id", calls[0])
+            self.assertIn("--replace-id=11", calls[1])
+            self.assertNotIn("--replace-id", calls[2])
+            self.assertIn("--replace-id=12", calls[3])
+            self.assertNotIn("--print-id", calls[4])
+            self.assertEqual(executor.notify_ids, {"b": 13, "a": 14})
+
 @unittest.skipUnless(
     shutil.which("nats-server") and shutil.which("mosquitto"), "requires brokers"
 )

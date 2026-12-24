@@ -130,6 +130,14 @@ Notifications for interactive sessions (`source: interactive`) never
 expire: notify-send gets `--expire-time=0` and they stay until clicked,
 or until `Mod+Escape` in awesome dismisses all notifications.
 
+Each interactive session keeps at most one notification. The controller
+adds the session id as `key` to `host.cmd.notify`; the executor runs
+notify-send with `--print-id`, remembers the printed id per key (the 256
+most recent keys, in memory only) and passes it as `--replace-id` on the
+next notification for that session, so a repeat settle updates the
+existing notification in place. After an executor restart the first
+notification per session is new again.
+
 `programs.local-tts.cubeControl.notifyExpireTimeMs` (default `60000`)
 is how long every other desktop notification (headless agents, no
 source) stays on screen. It reaches the
