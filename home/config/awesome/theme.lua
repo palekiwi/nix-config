@@ -39,7 +39,7 @@ theme.fg_focus                  = colors.white
 theme.fg_urgent                 = colors.white
 theme.fg_minimize               = "#ffffff"
 
-theme.useless_gap               = dpi(4)
+theme.useless_gap               = dpi(0)
 theme.border_width              = dpi(1)
 theme.border_normal             = colors.bg
 theme.border_focus              = colors.border

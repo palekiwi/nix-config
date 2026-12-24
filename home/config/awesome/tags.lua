@@ -13,7 +13,6 @@ local single = {
       master_width_factor = 0.5,
       master_fill_policy = "master_width_factor",
       master_count = 1,
-      gap = 0,
     },
     {
       name = TAGS[2],
@@ -69,14 +68,12 @@ local single = {
       key = "p",
       layout = LAYOUT_MAX,
       master_width_factor = 0.5,
-      gap = 0,
     },
     {
       name = TAGS[10],
       key = "a",
       layout = LAYOUT_MAX,
       master_width_factor = 0.66,
-      gap = 0,
     },
     {
       name = TAGS[11],
@@ -124,7 +121,6 @@ local ultrawide_left = {
     layout = LAYOUT_MAX,
     master_fill_policy = "expand",
     master_width_factor = 0.5,
-    gap = 0,
   },
   {
     name = TAGS[11],
@@ -138,7 +134,6 @@ local ultrawide_left = {
     key = "a",
     layout = LAYOUT_MAX,
     master_width_factor = 0.5,
-    gap = 0,
     selected = true,
   },
   {
@@ -146,7 +141,6 @@ local ultrawide_left = {
     key = "z",
     layout = LAYOUT_MAX,
     master_width_factor = 0.5,
-    gap = 0,
   }
 }
 
@@ -158,7 +152,6 @@ local ultrawide_right = {
     master_width_factor = 0.5,
     master_fill_policy = "expand",
     master_count = 1,
-    gap = 0,
   },
   {
     name = TAGS[2],
@@ -177,7 +170,6 @@ local ultrawide_right = {
     layout = LAYOUT_MAX,
     master_fill_policy = "expand",
     master_width_factor = 0.5,
-    gap = 0,
     selected = true,
   },
   {
@@ -207,7 +199,6 @@ local standard_primary = {
     master_width_factor = 0.5,
     master_fill_policy = "expand",
     master_count = 1,
-    gap = 0,
   },
   {
     name = TAGS[8],
@@ -224,7 +215,6 @@ local standard_primary = {
     master_fill_policy = "expand",
     master_width_factor = 0.5,
     selected = true,
-    gap = 0
   },
   {
     name = TAGS[4],
@@ -245,7 +235,6 @@ local standard_primary = {
     key = "p",
     layout = LAYOUT_MAX,
     master_width_factor = 0.5,
-    gap = 0
   },
   {
     name = TAGS[11],
@@ -274,7 +263,6 @@ local standard_secondary = {
     key = "a",
     layout = LAYOUT_MAX,
     master_width_factor = 0.5,
-    gap = 0,
     selected = true
   },
   {
@@ -291,7 +279,6 @@ local standard_secondary = {
     layout = LAYOUT_MAX,
     master_fill_policy = "expand",
     master_width_factor = 0.5,
-    gap = 0
   },
   {
     name = TAGS[12],
