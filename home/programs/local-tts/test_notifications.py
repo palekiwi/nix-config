@@ -490,13 +490,13 @@ class NotificationTests(unittest.IsolatedAsyncioTestCase):
             ).handle("host.cmd.notify", {**payload, "ts": time.time()})
             spawn.assert_awaited_once_with(*iconned)
         timed = notify_argv("/fixed/notify-send", headless, icons)
-        self.assertEqual(timed[3], "--expire-time=60000")
+        self.assertEqual(timed[3], "--expire-time=8000")
         custom = notify_argv("/fixed/notify-send", headless, icons, expire_time_ms=5000)
         self.assertEqual(custom[3], "--expire-time=5000")
         self.assertEqual(custom[:3] + custom[4:], timed[:3] + timed[4:])
         self.assertEqual(
             notify_argv("/fixed/notify-send", {"summary": "x", "body": ""})[3],
-            "--expire-time=60000",
+            "--expire-time=8000",
         )
         self.assertEqual(
             notify_argv("/fixed/notify-send", payload, icons, expire_time_ms=5000),

@@ -126,7 +126,7 @@ def notification_key(body):
         raise ValueError("invalid notification key")
     return key
 
-def notify_argv(executable, body, icons=None, expire_time_ms=60000, replace_id=None):
+def notify_argv(executable, body, icons=None, expire_time_ms=8000, replace_id=None):
     summary = body.get("summary")
     text = body.get("body")
     source = body.get("source")

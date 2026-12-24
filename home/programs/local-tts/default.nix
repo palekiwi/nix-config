@@ -36,7 +36,7 @@ in
     };
     cubeControl.notifyExpireTimeMs = lib.mkOption {
       type = lib.types.ints.between 0 2147483647;
-      default = 60000;
+      default = 8000;
       description = "Milliseconds a non-interactive desktop notification stays on screen (notify-send --expire-time); 0 keeps it until dismissed. Interactive session notifications never expire.";
     };
     cubeControl.gotify = {

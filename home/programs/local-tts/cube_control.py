@@ -184,7 +184,7 @@ class HostExecutor:
         gotify_url=None,
         gotify_token_file=None,
         notify_icons=None,
-        notify_expire_time_ms=60000,
+        notify_expire_time_ms=8000,
     ):
         self.handy = handy
         self.wpctl = wpctl
@@ -336,7 +336,7 @@ async def serve(
     gotify_url=None,
     gotify_token_file=None,
     notify_icons=None,
-    notify_expire_time_ms=60000,
+    notify_expire_time_ms=8000,
 ):
     disconnected = asyncio.Event()
 
@@ -455,7 +455,7 @@ def main():
     parser.add_argument("--notify-send", default="notify-send")
     parser.add_argument("--notify-icon-interactive")
     parser.add_argument("--notify-icon-headless")
-    parser.add_argument("--notify-expire-time-ms", type=int, default=60000)
+    parser.add_argument("--notify-expire-time-ms", type=int, default=8000)
     parser.add_argument("--mosquitto", default="mosquitto_sub")
     parser.add_argument("--mqtt-host", default="haze")
     parser.add_argument("--mqtt-port", type=int, default=1883)
