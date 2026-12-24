@@ -138,7 +138,7 @@ next notification for that session, so a repeat settle updates the
 existing notification in place. After an executor restart the first
 notification per session is new again.
 
-`programs.local-tts.cubeControl.notifyExpireTimeMs` (default `60000`)
+`programs.local-tts.cubeControl.notifyExpireTimeMs` (default `8000`)
 is how long every other desktop notification (headless agents, no
 source) stays on screen. It reaches the
 executor as `--notify-expire-time-ms <ms>` and notify-send as
@@ -306,8 +306,8 @@ Expect one notification per publish, both with the terminal icon and
 title `notification_qa`: body `── idle`, then `── aborted, error`; never
 succeeded/completed. Both stay until clicked or dismissed with
 `Mod+Escape`. Headless notifications stay for the configured expire
-time, a minute by default; `systemctl --user cat cube-host-executor`
-shows `--notify-expire-time-ms 60000`.
+time, eight seconds by default; `systemctl --user cat cube-host-executor`
+shows `--notify-expire-time-ms 8000`.
 
 v2 fields and the deny list:
 
