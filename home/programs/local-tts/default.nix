@@ -37,7 +37,7 @@ in
     cubeControl.notifyExpireTimeMs = lib.mkOption {
       type = lib.types.ints.between 0 2147483647;
       default = 60000;
-      description = "Milliseconds each desktop notification stays on screen (notify-send --expire-time); 0 keeps it until dismissed.";
+      description = "Milliseconds a non-interactive desktop notification stays on screen (notify-send --expire-time); 0 keeps it until dismissed. Interactive session notifications never expire.";
     };
     cubeControl.gotify = {
       enable = lib.mkEnableOption "Gotify pushes for settled events without an agent, alongside the desktop notification";
