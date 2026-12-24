@@ -235,6 +235,13 @@ local globalkeys = gears.table.join(
     end,
     { description = "host <-> vm counterpart", group = "tag" }),
 
+  awful.key({ MODKEY }, "Escape",
+    function()
+      naughty.destroy_all_notifications()
+    end,
+    { description = "Dismiss all notifications", group = "awesome" }
+  ),
+
 
   -- Focus left screen
   awful.key({ MODKEY }, "n",
