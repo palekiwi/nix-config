@@ -1,48 +1,18 @@
-# Agent workflow: nix-config
+# nix-config
 
-## Branches and integration
+NixOS and home-manager configuration of the host and the agent VM
+system (`vm/agent/`). The host deploys from master, and casm-home pins
+master.
 
-- `master` is the stable line and the integration branch for the host
-  and the agent VM (casm-home pins nix-config to `master`).
-- Do feature work on a branch in a worktree made with
-  `cue-worktree add <branch> --context <org>/<repo>/<context>`, never
-  in the root checkout and never on master. Never write branch config
-  by hand.
-- Branching and committing in a worktree are free. Merging to master
-  and deploying need the operator's approval, because the host deploys
-  from master.
-- Integrate ready changes by merge. Never rebase or force-push the
-  integration branch.
-- Validate the relevant configuration and tests before integration. Use
-  the repository devshell (`nix develop`) for project tools; evaluate/build
-  the affected NixOS or Home Manager configuration as appropriate. Keep
-  documentation-only validation scoped to documentation.
-- Inspect status and diffs before editing or committing. Preserve unrelated
-  changes and stage only the intended files.
-- Do not repoint flake inputs to temporary feature branches without the
-  operator's approval.
-
-## Host and guest handoff
-
-- Host and guest checkouts are independent, not shared. Never assume their
-  branch tips or working trees match.
-- Before advancing a host branch, check its working tree and compare its
-  history with the fetched guest branch for divergence and host-only
-  commits. Fast-forward only when ancestry permits; otherwise stop and
-  agree on reconciliation with the operator. Never reset away host work.
-- Never retire or delete a branch/worktree without explicit approval and
-  checking for unique commits on both host and guest. Guest-only evidence
-  cannot establish that a host branch is safe to retire.
-
-## Agent VM user space (home-manager)
-
-- The agent VM (casm) user space lives in palekiwi/casm-home, checked out
-  at `~/code/palekiwi/casm-home` in the guest. Edit and apply guest home
-  changes there, never in this repository.
-- This repository keeps the casm system config (`vm/agent/`): boot,
-  network, proxy, services and the session variables, rendered to
-  `/etc/agent-vm/environment` for user services.
-- casm-home imports from this repository; this repository never imports
-  from casm-home.
-- Move a package to casm-home and remove it from the system in the same
-  change; never install it in both.
+- Merging to master and deploying need the operator's approval.
+  Integrate by merge; never rebase or force-push master.
+- Validate the affected NixOS or home-manager configuration before
+  asking to merge.
+- Never point an input at a feature branch.
+- Host and guest checkouts are independent. Before advancing a host
+  branch, fast-forward only; on divergence stop and agree with the
+  operator. Never reset away host work, and never delete a branch or
+  worktree without approval.
+- The VM's user space lives in casm-home; edit it there. casm-home
+  imports from this repository, never the reverse. Move a package
+  between the two in one change; never install it in both.
