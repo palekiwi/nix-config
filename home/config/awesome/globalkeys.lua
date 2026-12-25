@@ -194,10 +194,19 @@ local globalkeys = gears.table.join(
       local c = client.focus
       if not c or not c.name then return end
 
-      local function find(class, session)
+      local function fields(x)
+        local rest = x.name and x.name:match("^[^:]+:(.+)$")
+        if not rest then return end
+        local project, repo = rest:match("^([^:]+):([^:]+)$")
+        if project then return project, repo end
+        return rest
+      end
+
+      local function find(class, session, repo)
         local function match(x)
-          return x ~= c and x.valid and x.class == class and x.name
-            and x.name:match("^[^:]+:(.+)$") == session
+          if x == c or not x.valid or x.class ~= class then return false end
+          local s, r = fields(x)
+          return s == session and r == repo
         end
         for _, x in ipairs(awful.client.focus.history.list) do
           if match(x) then return x end
@@ -207,41 +216,36 @@ local globalkeys = gears.table.join(
         end
       end
 
-      local session = c.name:match("^[^:]+:(.+)$")
+      local session = fields(c)
       if not session or (c.class ~= "agent" and c.class ~= "host") then return end
 
       local target
       if c.class == "agent" then
         target = find("host", session)
         if not target then
-          local function connect(name)
-            local open = find("host", (name:gsub("[.:]", "_")))
-            if open then return open:jump_to() end
-            awful.spawn({ "kitty", "--class", "host", "-e", "sesh", "connect", name })
-          end
           awful.spawn.easy_async({ "sesh", "list", "-c", "-j" }, function(out)
             local home = os.getenv("HOME") .. "/"
             local configured = {}
             for name, path in out:gmatch('"Name":"([^"]*)","Path":"([^"]*)"') do
-              if name:gsub("[.:]", "_") == session then return connect(name) end
-              configured[#configured + 1] = {
-                name = name,
-                rel = path:sub(1, #home) == home and path:sub(#home + 1) or nil,
-              }
+              if name:gsub("[.:]", "_") == session then
+                return awful.spawn({ "kitty", "--class", "host", "-e", "sesh", "connect", name })
+              end
+              if path:sub(1, #home) == home then
+                configured[#configured + 1] = { name = name, rel = path:sub(#home + 1) }
+              end
             end
             local function resolve(path)
               local rel = path:match("^/home/[^/]+/(.+)$")
               if not rel then return end
               rel = rel:gsub("^worktrees/", "code/")
               local best
-              for _, s in ipairs(configured) do
-                local p = s.rel
-                if p and (rel == p or rel:sub(1, #p + 1) == p .. "/")
-                  and (not best or #p > #best.rel) then
-                  best = s
+              for _, e in ipairs(configured) do
+                if (rel == e.rel or rel:sub(1, #e.rel + 1) == e.rel .. "/")
+                  and (not best or #e.rel > #best.rel) then
+                  best = e
                 end
               end
-              return best and best.name
+              return best
             end
             awful.spawn.easy_async({ "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=2",
               "agent-vm", "tmux", "list-windows", "-t", "'" .. session .. "'",
@@ -253,15 +257,23 @@ local globalkeys = gears.table.join(
                   first = first or path
                 end
               end
-              local repo = session:match("^[^/]+/[^/]+")
-              local name = (active and resolve(active)) or (first and resolve(first))
-              if not name and repo then
-                for _, s in ipairs(configured) do
-                  if s.name == repo then name = repo end
+              local entry = (active and resolve(active)) or (first and resolve(first))
+              if not entry then
+                local prefix = session:match("^[^/]+/[^/]+")
+                for _, e in ipairs(configured) do
+                  if e.name == prefix then entry = e end
                 end
               end
-              if name then return connect(name) end
-              naughty.notify({ title = "counterpart", text = "no host session: " .. session })
+              if not entry then
+                return naughty.notify({ title = "counterpart", text = "no host repo for: " .. session })
+              end
+              local repo = entry.rel:match("^code/(.+)$") or entry.name
+              local open = find("host", session, repo)
+              if open then return open:jump_to() end
+              awful.spawn({ "kitty", "--class", "host", "-e", "tmux",
+                "new-session", "-A", "-s", session .. "/" .. repo, "-c", home .. entry.rel,
+                ";", "set-option", "@project", session,
+                ";", "set-option", "@repo", repo })
             end)
           end)
         end
@@ -269,7 +281,7 @@ local globalkeys = gears.table.join(
         target = find("agent", session)
         if not target then
           awful.spawn({ "kitty", "--class", "agent", "-e", "ssh", "agent-vm", "-t",
-            "sesh connect " .. session })
+            "sesh connect '" .. session .. "'" })
         end
       end
       if target then target:jump_to() end
