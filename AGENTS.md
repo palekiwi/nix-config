@@ -4,13 +4,15 @@
 
 - `master` is the stable line and the integration branch for the host
   and the agent VM (casm-home pins nix-config to `master`).
-- Before creating a worktree, run `git worktree list` to check existing
-  checkouts. Do feature work in a worktree at
-  `~/worktrees/palekiwi/nix-config/<branch>`, never inside the repository.
-  Normally branch from `master` in this repo.
+- Do feature work on a branch in a worktree made with
+  `cue-worktree add <branch> --context <org>/<repo>/<context>`, never
+  in the root checkout and never on master. Never write branch config
+  by hand.
+- Branching and committing in a worktree are free. Merging to master
+  and deploying need the operator's approval, because the host deploys
+  from master.
 - Integrate ready changes by merge. Never rebase or force-push the
-  integration branch. Branch changes, integration and deployment require
-  authorization; this policy does not itself authorize those actions.
+  integration branch.
 - Validate the relevant configuration and tests before integration. Use
   the repository devshell (`nix develop`) for project tools; evaluate/build
   the affected NixOS or Home Manager configuration as appropriate. Keep
@@ -24,9 +26,6 @@
 
 - Host and guest checkouts are independent, not shared. Never assume their
   branch tips or working trees match.
-- The guest never pushes. Commit locally and report the branch and commit;
-  the operator runs `git fetch vm` on the host, whose `vm` remote points
-  at the guest checkout.
 - Before advancing a host branch, check its working tree and compare its
   history with the fetched guest branch for divergence and host-only
   commits. Fast-forward only when ancestry permits; otherwise stop and
