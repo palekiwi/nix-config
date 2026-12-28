@@ -67,8 +67,13 @@ def status_of(body):
     return status
 
 
-def actionable(body):
-    return body.get("session_kind", "interactive") == "interactive" and "agent" not in body
+def is_interactive(body):
+    return (
+        body.get("session_kind", "interactive") == "interactive"
+        # publishers older than session_kind mark headless runs only with agent
+        and "agent" not in body
+    )
+
 
 def notification(subject, body):
     sid = body.get("sid")

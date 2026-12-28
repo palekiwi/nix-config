@@ -26,14 +26,6 @@ in
     enable = lib.mkEnableOption "foreground local text-to-speech";
     voiceControl.enable = lib.mkEnableOption "experimental guarded NATS dictation controller (no recording observer yet)";
     cubeControl.enable = lib.mkEnableOption "live NATS cube controller, relay and mechanical host executor";
-    cubeControl.notifyDenyAgents = lib.mkOption {
-      type = lib.types.listOf lib.types.nonEmptyStr;
-      default = [
-        "summarizer"
-        "compactor"
-      ];
-      description = "cue-agent agent names whose settled events never notify; events without an agent always notify.";
-    };
     cubeControl.notifyExpireTimeMs = lib.mkOption {
       type = lib.types.ints.between 0 2147483647;
       default = 8000;
@@ -179,12 +171,6 @@ in
                   "--gotify-token-file"
                   gotify.tokenFile
                 ]
-                ++ lib.optionals (name == "agent-controller") (
-                  lib.concatMap (agent: [
-                    "--deny-agent"
-                    agent
-                  ]) cfg.cubeControl.notifyDenyAgents
-                )
                 ++ lib.optionals (name == "agent-controller" && gotify.enable) [
                   "--gotify"
                   "--gotify-priority"

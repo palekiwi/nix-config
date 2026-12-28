@@ -221,6 +221,9 @@ class NotificationTests(unittest.IsolatedAsyncioTestCase):
             event(session_kind="thread"),
             event(session_kind="run"),
             event(agent="builder"),
+            event(agent=""),
+            event(session_kind=None),
+            event(session_kind="unknown"),
         ):
             result = await controller.handle("agent.evt.session-qa.settled", body)
             self.assertEqual(result, {"accepted": True, "reason": "headless session"})
@@ -238,7 +241,7 @@ class NotificationTests(unittest.IsolatedAsyncioTestCase):
             calls.append((subject, payload))
             return {"accepted": True}
 
-        controller = Controller(call, ["summarizer"], (5, 7))
+        controller = Controller(call, (5, 7))
         result = await controller.handle(
             "agent.evt.session-qa.settled", event(context_title="Design", tools=2)
         )
@@ -279,7 +282,7 @@ class NotificationTests(unittest.IsolatedAsyncioTestCase):
                 return {"accepted": subject != failing}
 
             with self.assertRaisesRegex(RuntimeError, failing):
-                await Controller(call, (), (5, 7)).handle(
+                await Controller(call, (5, 7)).handle(
                     "agent.evt.session-qa.settled", event()
                 )
             self.assertEqual(calls, ["host.cmd.notify", "host.cmd.gotify"])
@@ -288,7 +291,7 @@ class NotificationTests(unittest.IsolatedAsyncioTestCase):
             return {"accepted": subject == "host.cmd.notify"}
 
         with self.assertRaisesRegex(RuntimeError, "host.cmd.gotify rejected"):
-            await Controller(reject, (), (5, 7)).handle(
+            await Controller(reject, (5, 7)).handle(
                 "agent.evt.session-qa.settled", event()
             )
 
@@ -617,7 +620,7 @@ class NotificationLiveTests(LiveTests):
             await self.nc.flush()
             self.tasks.append(
                 asyncio.create_task(
-                    serve(self.url, "controller", deny_agents=["summarizer"])
+                    serve(self.url, "controller")
                 )
             )
             await asyncio.sleep(0.2)
@@ -633,7 +636,7 @@ class NotificationLiveTests(LiveTests):
             )
             while (await self.until("cube.evt.controller.result")).get(
                 "reason"
-            ) != "denied agent":
+            ) != "headless session":
                 pass
             await asyncio.sleep(0.1)
             self.assertEqual(output.read_text().count(IDLE_QA), 2)
@@ -663,7 +666,6 @@ class NotificationLiveTests(LiveTests):
                         serve(
                             self.url,
                             "controller",
-                            deny_agents=["summarizer"],
                             gotify=(5, 7),
                         )
                     ),
@@ -696,12 +698,11 @@ class NotificationLiveTests(LiveTests):
                 {"title": "session-qa", "message": "── idle", "priority": 5},
             )
             result, executions = await settled(agent="builder")
-            self.assertEqual(result["channels"], ["notify"])
-            result, executions = await settled(agent="summarizer")
-            self.assertEqual(result["reason"], "denied agent")
+            self.assertEqual(result["reason"], "headless session")
+            self.assertEqual(executions, [])
             self.assertEqual(len(server.requests), 1)
             self.assertEqual(output.read_text().count(IDLE_QA), 1)
-            self.assertEqual(output.read_text().count("--\nbuilder\n── idle\n"), 1)
+            self.assertNotIn("builder", output.read_text())
             Path(token).unlink()
             result, executions = await settled()
             self.assertFalse(result["accepted"])
