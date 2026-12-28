@@ -6,10 +6,10 @@ fixed host executor remain. Guarded voice-controller and handy-adapter
 stay disabled. No Handy shortcuts, speech padding or cube mappings change.
 
 The controller subscribes to core NATS `agent.evt.*.settled`, not a
-JetStream consumer. Every valid live settled event requests one desktop
-notification, except settled events from deny-listed service agents (see
-below). Interactive sessions (events without an `agent` field) also
-push to Gotify when enabled (see "Gotify channel"). There are no
+JetStream consumer. Every valid live settled event from an interactive
+session requests one desktop notification; the controller drops settled
+events from headless sessions (see `session_kind` below). Interactive
+sessions also push to Gotify when enabled (see "Gotify channel"). There are no
 duration, pipeline, aggregation or success filters. There is no
 registry query, history/read state, retry queue or replay after
 restart. Events while disconnected are lost; NATS outages terminate
@@ -42,6 +42,13 @@ settled; every field after `aborted` is omitted when unknown:
   a headless agent run (`agent` comes from `CUE_AGENT_NAME`, set by
   cue-platform on every cue-agent task and by cue-supervisor on every
   supervisor run).
+- `session_kind`: `interactive`, `thread` (a cue task thread) or `run`
+  (a supervisor run or delegate). The controller drops every settled
+  event whose `session_kind` value is anything other than `interactive`
+  (not to be confused with the event's `kind` field, which is always
+  `settled` here), or that carries `agent`, before
+  any channel: headless sessions never notify. Events from older
+  publishers without the field count as interactive.
 - `turn_ms`: milliseconds since the input that began the busy period.
 - `tools`: tool calls completed in the busy period.
 
@@ -110,8 +117,7 @@ let it settle. The desktop should show the terminal icon, title `<window>`
 with the window name the picker shows (rename the window by hand to
 check it follows), then the description and the `── idle · <tmux
 session>` footer; the phone shows the same title and body.
-A delegated run shows the robot icon, title `<agent>` and `── idle`, on
-the desktop only.
+A delegated run or task thread shows nothing on either channel.
 
 ## Icons
 
@@ -147,28 +153,23 @@ notification until it is dismissed. It is unrelated to the two-second
 host command expiry and the three-second subprocess timeout, and Gotify
 pushes have no display duration.
 
-## Service agent deny list
+## Headless sessions
 
-`programs.local-tts.cubeControl.notifyDenyAgents` (default
-`[ "summarizer" "compactor" ]`) is passed to agent-controller as
-repeated `--deny-agent <name>`. A valid settled event whose `agent` is
-listed is dropped: the controller prints `agent controller: dropped
-settled from agent <name>` to the journal and reports
-`{"accepted": true, "reason": "denied agent"}` on
-`cube.evt.controller.result`; it is not an error. Events without an
-`agent` field always notify. Malformed events are rejected before the
-deny check, as before. Filtering is controller policy; pi always
-publishes.
+The controller drops a valid settled event from a headless session
+(`session_kind` other than `interactive`, or any `agent` field, even
+empty) before any channel and reports `{"accepted": true, "reason":
+"headless session"}` on `cube.evt.controller.result`; it is not an
+error. Malformed events are rejected first, as before. Filtering is
+controller policy; pi always publishes.
 
 ## Gotify channel
 
 Gotify is a second channel, independent of the desktop one. Routing for
 a valid settled event:
 
-- `agent` is deny-listed: dropped, neither channel.
-- `agent` field present (any value, including empty; delegate and other
-  cue-agent runs): desktop only.
-- no `agent` field (interactive pi session): desktop and Gotify.
+- headless session (`session_kind` not `interactive`, or any `agent`
+  field): dropped by the controller, neither channel.
+- interactive pi session: desktop and Gotify.
 
 For a qualifying event the controller publishes `host.cmd.notify
 {summary, body, source, id, ts}` and then `host.cmd.gotify {title, message,
@@ -309,7 +310,7 @@ succeeded/completed. Both stay until clicked or dismissed with
 time, eight seconds by default; `systemctl --user cat cube-host-executor`
 shows `--notify-expire-time-ms 8000`.
 
-v2 fields and the deny list:
+v2 fields and headless sessions:
 
 ```sh
 nats --server nats://127.0.0.1:4222 pub agent.evt.notification_qa.settled \
@@ -320,10 +321,10 @@ nats --server nats://127.0.0.1:4222 pub agent.evt.notification_qa.settled \
   '{"v":1,"ts":0,"sid":"notification_qa","host":"pale-qa","kind":"settled","seq":5,"aborted":false,"session_name":"named","session_description":"Notification layout QA","tmux_window":"notifications","tmux_session":"palekiwi","cwd":"/home/pl/code/palekiwi/palekiwi"}'
 ```
 
-The first shows the robot icon, title `builder` and body `── idle`. The
-second shows no notification; the journal has `dropped settled from agent
-summarizer` and `cube.evt.controller.result` carries `reason: denied
-agent`. The third shows the terminal icon, title `notifications` with
+The first two show no notification: both carry `agent`, so the
+controller drops them as headless sessions and
+`cube.evt.controller.result` carries `reason: headless session`. The
+third shows the terminal icon, title `notifications` with
 body lines `Notification layout QA` and `── idle · palekiwi`, and no
 directory. From a
 real pi session after reloading cue-platform dev: the notification uses
@@ -358,8 +359,8 @@ Expect:
   `host.cmd.notify` and `host.cmd.gotify` accepted (`status: 200`).
 - seq 2: desktop and phone title `Gotify QA aborted`, body
   `── aborted`, priority 7.
-- seq 3 (`agent: builder`): desktop only; no `host.cmd.gotify` execution.
-- seq 4 (`agent: summarizer`): nothing; `reason: denied agent`.
+- seq 3 (`agent: builder`) and seq 4 (`agent: summarizer`): nothing;
+  `reason: headless session`.
 
 Failure visibility, desktop unaffected. Temporarily point the token file
 at a missing path (or block haze:8780) and restart only the executor:
@@ -398,15 +399,14 @@ The package check runs all local-tts Python tests, including real loopback
 NATS/MQTT brokers, fixed argv/failed executor tests, malformed/oversized
 payload rejection, wording, v2 layout and fallbacks, per-source icon
 selection and `source` validation, the `--expire-time` default and
-override, deny list (unit and
-live), Gotify routing (interactive: notify and gotify; agent: notify
-only; denied: neither; priorities; independent channel failures), the
+override, headless session drops (unit and
+live), Gotify routing (interactive: notify and gotify; headless:
+neither; priorities; independent channel failures), the
 executor's POST JSON and `X-Gotify-Key` header against a loopback HTTP
 server, HTTP error/unreachable/timeout/missing or malformed token
 failures, a live NATS run of both channels with a token-file failure,
 cube mappings and restart/no-replay tests. Home Manager service
 evaluation checks the new controller exists, conflicts with the removed
-old unit, leaves guarded units absent and passes `--deny-agent` for each
-configured name, plus the Gotify arguments when
+old unit, leaves guarded units absent and passes the Gotify arguments when
 `cubeControl.gotify.enable` is set. No deployment
 or physical acceptance is implied by those checks.

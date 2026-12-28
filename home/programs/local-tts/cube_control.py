@@ -9,7 +9,7 @@ import uuid
 
 import nats
 from notifications import (
-    agent_of,
+    is_interactive,
     gotify_message,
     notification,
     notification_key,
@@ -96,9 +96,8 @@ class CubeController:
 
 
 class Controller(CubeController):
-    def __init__(self, call, deny_agents=(), gotify=None):
+    def __init__(self, call, gotify=None):
         super().__init__(call)
-        self.deny_agents = frozenset(deny_agents)
         self.gotify = gotify
 
     async def deliver(self, subject, payload):
@@ -119,12 +118,8 @@ class Controller(CubeController):
     async def handle(self, subject, body):
         if subject.startswith("agent."):
             payload = notification(subject, body)
-            agent = agent_of(body)
-            if agent and agent in self.deny_agents:
-                print(
-                    f"agent controller: dropped settled from agent {agent}", flush=True
-                )
-                return {"accepted": True, "reason": "denied agent"}
+            if not is_interactive(body):
+                return {"accepted": True, "reason": "headless session"}
             if payload["source"] == "interactive":
                 payload["key"] = body["sid"]
             commands = [("host.cmd.notify", payload)]
@@ -331,7 +326,6 @@ async def serve(
     host="haze",
     port=1883,
     notify_send="notify-send",
-    deny_agents=(),
     gotify=None,
     gotify_url=None,
     gotify_token_file=None,
@@ -355,7 +349,7 @@ async def serve(
     )
     queue = asyncio.Queue(maxsize=64)
     handler = (
-        Controller(lambda s, b: request(nc, s, b), deny_agents, gotify)
+        Controller(lambda s, b: request(nc, s, b), gotify)
         if mode == "controller"
         else HostExecutor(
             handy,
@@ -459,7 +453,6 @@ def main():
     parser.add_argument("--mosquitto", default="mosquitto_sub")
     parser.add_argument("--mqtt-host", default="haze")
     parser.add_argument("--mqtt-port", type=int, default=1883)
-    parser.add_argument("--deny-agent", action="append", default=[])
     parser.add_argument("--gotify", action="store_true")
     parser.add_argument("--gotify-priority", type=int, default=5)
     parser.add_argument("--gotify-alert-priority", type=int, default=7)
@@ -476,7 +469,6 @@ def main():
             args.mqtt_host,
             args.mqtt_port,
             args.notify_send,
-            args.deny_agent,
             (
                 (args.gotify_priority, args.gotify_alert_priority)
                 if args.gotify
