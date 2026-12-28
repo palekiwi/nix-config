@@ -209,31 +209,27 @@ class NotificationTests(unittest.IsolatedAsyncioTestCase):
             {"summary": "session-qa", "body": "── idle", "source": "headless"},
         )
 
-    async def test_deny_list(self):
+    async def test_headless_sessions_are_dropped(self):
         calls = []
 
         async def call(subject, payload):
             calls.append((subject, payload))
             return {"accepted": True}
 
-        controller = Controller(call, ["summarizer", "compactor"])
-        for agent in ("summarizer", "compactor"):
-            result = await controller.handle(
-                "agent.evt.session-qa.settled", event(agent=agent)
-            )
-            self.assertEqual(result, {"accepted": True, "reason": "denied agent"})
+        controller = Controller(call)
+        for body in (
+            event(session_kind="thread"),
+            event(session_kind="run"),
+            event(agent="builder"),
+        ):
+            result = await controller.handle("agent.evt.session-qa.settled", body)
+            self.assertEqual(result, {"accepted": True, "reason": "headless session"})
         self.assertEqual(calls, [])
-        await controller.handle("agent.evt.session-qa.settled", event(agent="builder"))
+        await controller.handle(
+            "agent.evt.session-qa.settled", event(session_kind="interactive")
+        )
         await controller.handle("agent.evt.session-qa.settled", event())
         self.assertEqual(len(calls), 2)
-        with self.assertRaises(ValueError):
-            await controller.handle(
-                "agent.evt.session-qa.settled", {**event(agent="summarizer"), "v": 2}
-            )
-        await Controller(call).handle(
-            "agent.evt.session-qa.settled", event(agent="summarizer")
-        )
-        self.assertEqual(len(calls), 3)
 
     async def test_gotify_routing(self):
         calls = []
@@ -265,14 +261,9 @@ class NotificationTests(unittest.IsolatedAsyncioTestCase):
                 "agent.evt.session-qa.settled", {**event(), **fields}
             )
             self.assertEqual(calls[1][1]["priority"], 7)
-        for agent, expected in (
-            ("builder", ["host.cmd.notify"]),
-            ("", ["host.cmd.notify"]),
-            ("summarizer", []),
-        ):
-            calls.clear()
-            await controller.handle("agent.evt.session-qa.settled", event(agent=agent))
-            self.assertEqual([s for s, _ in calls], expected)
+        calls.clear()
+        await controller.handle("agent.evt.session-qa.settled", event(agent="builder"))
+        self.assertEqual(calls, [])
         calls.clear()
         await Controller(call).handle("agent.evt.session-qa.settled", event())
         self.assertEqual([s for s, _ in calls], ["host.cmd.notify"])
@@ -525,11 +516,7 @@ class NotificationTests(unittest.IsolatedAsyncioTestCase):
             return {"accepted": True}
 
         await Controller(call).handle("agent.evt.session-qa.settled", event())
-        await Controller(call).handle(
-            "agent.evt.session-qa.settled", event(agent="builder")
-        )
         self.assertEqual(calls[0][1]["key"], "session-qa")
-        self.assertNotIn("key", calls[1][1])
 
     def test_keyed_argv(self):
         body = {"summary": "x", "body": "", "source": "interactive", "key": "s"}

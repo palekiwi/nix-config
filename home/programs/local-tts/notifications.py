@@ -67,6 +67,9 @@ def status_of(body):
     return status
 
 
+def actionable(body):
+    return body.get("session_kind", "interactive") == "interactive" and "agent" not in body
+
 def notification(subject, body):
     sid = body.get("sid")
     if (

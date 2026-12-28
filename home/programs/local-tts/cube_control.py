@@ -9,6 +9,7 @@ import uuid
 
 import nats
 from notifications import (
+    actionable,
     agent_of,
     gotify_message,
     notification,
@@ -119,6 +120,8 @@ class Controller(CubeController):
     async def handle(self, subject, body):
         if subject.startswith("agent."):
             payload = notification(subject, body)
+            if not actionable(body):
+                return {"accepted": True, "reason": "headless session"}
             agent = agent_of(body)
             if agent and agent in self.deny_agents:
                 print(

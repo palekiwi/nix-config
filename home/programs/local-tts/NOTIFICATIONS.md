@@ -42,6 +42,11 @@ settled; every field after `aborted` is omitted when unknown:
   a headless agent run (`agent` comes from `CUE_AGENT_NAME`, set by
   cue-platform on every cue-agent task and by cue-supervisor on every
   supervisor run).
+- `session_kind`: `interactive`, `thread` (a cue task thread) or `run`
+  (a supervisor run or delegate). The controller drops every settled
+  event whose kind is not `interactive`, or that carries `agent`, before
+  any channel: headless sessions never notify. Events from older
+  publishers without the field count as interactive.
 - `turn_ms`: milliseconds since the input that began the busy period.
 - `tools`: tool calls completed in the busy period.
 
