@@ -117,8 +117,7 @@ let it settle. The desktop should show the terminal icon, title `<window>`
 with the window name the picker shows (rename the window by hand to
 check it follows), then the description and the `── idle · <tmux
 session>` footer; the phone shows the same title and body.
-A delegated run shows the robot icon, title `<agent>` and `── idle`, on
-the desktop only.
+A delegated run or task thread shows nothing on either channel.
 
 ## Icons
 
