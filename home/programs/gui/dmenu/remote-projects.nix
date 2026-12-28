@@ -10,7 +10,7 @@ pkgs.writers.writeNuBin "dmenu_remote_projects" ''
     let class = ($class | default $prefix)
 
     let remote = (do {
-      run-external "ssh" $host "cue context list --scope store --filter kind=project; echo; tmux list-sessions -F '#S' 2>/dev/null; true"
+      run-external "ssh" $host "cue context list --scope store --filter metadata.kind=project; echo; tmux list-sessions -F '#S' 2>/dev/null; true"
     } | complete)
     if $remote.exit_code != 0 {
       run-external "notify-send" "Projects" $"Could not retrieve projects from ($host)"
