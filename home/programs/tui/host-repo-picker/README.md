@@ -35,7 +35,7 @@ An entry's `sesh.name` defaults to `<workspace>/<repo>`:
 
 ```toml
 [groups.palekiwi]
-nix-config = "~/nix-config"
+nix-config = "~/code/palekiwi/nix-config"
 ```
 
 Workspace names are freely configurable tmux session names: nonempty,
@@ -110,7 +110,7 @@ existing workflow. Deploy the **Home Manager** configuration, not a NixOS or
 VM rebuild. For the pale host, the existing Taskfile build is:
 
 ```sh
-cd ~/nix-config
+cd ~/code/palekiwi/nix-config
 nix develop --command task home-build HOST=pale
 ```
 

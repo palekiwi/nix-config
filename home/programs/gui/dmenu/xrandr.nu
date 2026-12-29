@@ -93,7 +93,7 @@ def apply_profile [profile: list, outputs: table] {
 }
 
 def restart_wm [] {
-    awesome-client "awesome.restart()"
+    do { awesome-client "awesome.restart()" } | complete | ignore
 }
 
 def restart_otd [] {

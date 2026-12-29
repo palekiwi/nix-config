@@ -88,8 +88,8 @@ in
       "super + control + Return" = "${repoPicker}/bin/host-repo-picker --desktop --group spabreaks";
       "super + alt + Return" = "${repoPicker}/bin/host-repo-picker --desktop --group palekiwi";
       "super + shift + Return" = "dmenu_remote_tmux agent-vm --prefix casm --class agent";
-      "super + BackSpace" = "dmenu_tmux --tmux";
-      "super + control + BackSpace" = "dmenu_remote_tmux agent-vm --prefix casm --class agent --tmux";
+      "super + BackSpace" = "dmenu_remote_projects agent-vm --prefix casm --class agent";
+      "super + control + BackSpace" = "dmenu_tmux --tmux";
 
       "super + l" = "${switchToApp} rnote Rnote";
       "super + l + control" = "dmenu_activity_log --pr";

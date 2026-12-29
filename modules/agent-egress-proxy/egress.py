@@ -115,8 +115,9 @@ def _deny(flow: http.HTTPFlow, rule: str, where: str, reason: str) -> None:
         403, b"placeholder not allowed\n", {"content-type": "text/plain"})
 
 
-def _placeholder_outside_rule_header(flow: http.HTTPFlow) -> tuple | None:
-    for rule in RULES:
+def _placeholder_outside_rule_header(flow: http.HTTPFlow,
+                                     rules: list) -> tuple | None:
+    for rule in rules:
         marker = rule["placeholder"]
         for name, value in flow.request.headers.items(multi=True):
             if name.lower() != rule["header"] and marker in value:
@@ -135,11 +136,12 @@ def requestheaders(flow: http.HTTPFlow) -> None:
     if flow.response is not None:
         return
     host = _target(flow)
-    found = _placeholder_outside_rule_header(flow)
+    rules = [r for r in RULES if host in r["hosts"]]
+    found = _placeholder_outside_rule_header(flow, rules)
     if found:
         _deny(flow, found[0], found[1], "outside_rule_header")
         return
-    for rule in RULES:
+    for rule in rules:
         if rule["reload"]:
             _reload_secret(rule)
         header = rule["header"]
@@ -154,9 +156,6 @@ def requestheaders(flow: http.HTTPFlow) -> None:
         status, swapped = swaps[0]
         if status == "malformed":
             _deny(flow, rule["name"], where, "malformed")
-            return
-        if host not in rule["hosts"]:
-            _deny(flow, rule["name"], where, "host")
             return
         if not _authority_consistent(flow, host):
             _deny(flow, rule["name"], where, "authority")

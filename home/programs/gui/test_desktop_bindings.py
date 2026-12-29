@@ -48,8 +48,8 @@ class DesktopBindings(unittest.TestCase):
             "super + control + Return": "/bin/host-repo-picker --desktop --group spabreaks",
             "super + alt + Return": "/bin/host-repo-picker --desktop --group palekiwi",
             "super + shift + Return": "dmenu_remote_tmux agent-vm --prefix casm --class agent",
-            "super + BackSpace": "dmenu_tmux --tmux",
-            "super + control + BackSpace": "dmenu_remote_tmux agent-vm --prefix casm --class agent --tmux",
+            "super + BackSpace": "dmenu_remote_projects agent-vm --prefix casm --class agent",
+            "super + control + BackSpace": "dmenu_tmux --tmux",
         }
         for key, command in expected.items():
             if command.startswith("/"):
@@ -100,6 +100,22 @@ class DesktopBindings(unittest.TestCase):
                 )
         tags = (awesome / "tags.lua").read_text()
         self.assertFalse(re.search(r'key\s*=\s*"(?:Return|BackSpace)"', tags))
+
+        def slots(role):
+            body = tags.split(f"\nlocal {role} = {{\n", 1)[1].split("\n}", 1)[0]
+            entries = ("\n" + body).split("\n  {\n")[1:]
+            return [
+                (re.search(r'key = "(\w+)"', e)[1], "selected = true" in e)
+                for e in entries
+            ]
+
+        self.assertEqual(
+            [key for key, _ in slots("ultrawide_left")], ["w", "f", "p", "b", "a", "z"]
+        )
+        self.assertEqual([key for key, _ in slots("ultrawide_right")], ["r", "s", "t", "g"])
+        self.assertEqual([key for key, _ in slots("external")], ["d"])
+        for role in ("ultrawide_left", "ultrawide_right", "external"):
+            self.assertEqual(sum(sel for _, sel in slots(role)), 1, role)
 
     def test_scratch_exact_reuse_focus_and_persistence(self):
         tmux = shutil.which("tmux")

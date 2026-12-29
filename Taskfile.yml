@@ -3,7 +3,7 @@ version: '3'
 tasks:
   gpg-import-keys:
     cmds:
-      - gpg --import ~/nix-config/users/pl/pgp.asc
+      - gpg --import ~/code/palekiwi/nix-config/users/pl/pgp.asc
 
   git-hooks-sync:
     desc: Sync template git hooks into existing repos (run after hook edits)

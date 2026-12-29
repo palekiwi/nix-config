@@ -46,6 +46,13 @@
     methods = [ "GET" ];
     paths = [ "/api/v4/projects" ];
   };
+  contentful = {
+    secret = "spabreaks/contentful_api_key";
+    placeholder = "TODO";
+    hosts = [ "graphql.contentful.com" ];
+    methods = [ "GET" "POST" ];
+    paths = [ "/content/v1/spaces/bu3up4ijy7vs" ];
+  };
   gcp = {
     gcpToken = "gcp";
     placeholder = "PLACEHOLDER-gcp";

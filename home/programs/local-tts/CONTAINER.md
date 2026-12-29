@@ -11,7 +11,7 @@ From the host feature worktree, after fetching and fast-forwarding the VM
 branch with a clean tree (stop on divergence or host-only changes):
 
 ```sh
-cd /home/pl/nix-config/worktrees/feat/local-tts
+cd ~/worktrees/palekiwi/nix-config/feat/local-tts
 docker ps -a --filter name=kokoro
 ss -ltnp 'sport = :8880'
 docker image inspect ghcr.io/remsky/kokoro-fastapi-gpu@sha256:797cb80c83b3c17bd03845a09cf131430a3fb95ca06cb55c2fbd12b54abce065 --format '{{.Id}}'

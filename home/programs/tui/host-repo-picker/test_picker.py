@@ -40,7 +40,7 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(
             paths,
             {
-                "palekiwi/nix-config": "/tmp/picker-home/nix-config",
+                "palekiwi/nix-config": "/tmp/picker-home/code/palekiwi/nix-config",
                 "palekiwi/casm-home": "/tmp/picker-home/code/palekiwi/casm-home",
                 "palekiwi/cue": "/tmp/picker-home/code/palekiwi-labs/cue",
                 "palekiwi/cue-platform": "/tmp/picker-home/code/palekiwi-labs/cue-platform",

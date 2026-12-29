@@ -67,6 +67,14 @@ def status_of(body):
     return status
 
 
+def is_interactive(body):
+    return (
+        body.get("session_kind", "interactive") == "interactive"
+        # publishers older than session_kind mark headless runs only with agent
+        and "agent" not in body
+    )
+
+
 def notification(subject, body):
     sid = body.get("sid")
     if (
@@ -118,19 +126,30 @@ def valid(summary, text):
     )
 
 
-def notify_argv(executable, body, icons=None):
+def notification_key(body):
+    key = body.get("key")
+    if key is None:
+        return None
+    if not isinstance(key, str) or not key or len(key) > 512:
+        raise ValueError("invalid notification key")
+    return key
+
+def notify_argv(executable, body, icons=None, expire_time_ms=8000, replace_id=None):
     summary = body.get("summary")
     text = body.get("body")
     source = body.get("source")
     if not valid(summary, text) or source not in (None, *SOURCES):
         raise ValueError("invalid notification")
+    keyed = notification_key(body) is not None
     icon = (icons or {}).get(source)
     return [
         executable,
         "--app-name=Agent controller",
         "--urgency=normal",
-        "--expire-time=8000",
+        f"--expire-time={0 if source == 'interactive' else expire_time_ms}",
         *([f"--icon={icon}"] if icon else []),
+        *(["--print-id"] if keyed else []),
+        *([f"--replace-id={replace_id}"] if keyed and replace_id else []),
         "--",
         html.escape(label(summary, 100)),
         html.escape(lines(text, 256)),

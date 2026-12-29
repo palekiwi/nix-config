@@ -9,9 +9,10 @@ import uuid
 
 import nats
 from notifications import (
-    agent_of,
+    is_interactive,
     gotify_message,
     notification,
+    notification_key,
     notify_argv,
     post_gotify,
     status_of,
@@ -20,6 +21,7 @@ from voice_control import request
 
 DEVICE = "pale_cube"
 TOPIC = "zigbee2mqtt/Cube"
+NOTIFY_IDS_MAX = 256
 ACTIONS = {"shake", "tap", "flip90", "flip180", "slide", "rotate_left", "rotate_right"}
 
 
@@ -94,9 +96,8 @@ class CubeController:
 
 
 class Controller(CubeController):
-    def __init__(self, call, deny_agents=(), gotify=None):
+    def __init__(self, call, gotify=None):
         super().__init__(call)
-        self.deny_agents = frozenset(deny_agents)
         self.gotify = gotify
 
     async def deliver(self, subject, payload):
@@ -117,12 +118,10 @@ class Controller(CubeController):
     async def handle(self, subject, body):
         if subject.startswith("agent."):
             payload = notification(subject, body)
-            agent = agent_of(body)
-            if agent and agent in self.deny_agents:
-                print(
-                    f"agent controller: dropped settled from agent {agent}", flush=True
-                )
-                return {"accepted": True, "reason": "denied agent"}
+            if not is_interactive(body):
+                return {"accepted": True, "reason": "headless session"}
+            if payload["source"] == "interactive":
+                payload["key"] = body["sid"]
             commands = [("host.cmd.notify", payload)]
             if self.gotify and "agent" not in body:
                 priority, alert_priority = self.gotify
@@ -180,11 +179,14 @@ class HostExecutor:
         gotify_url=None,
         gotify_token_file=None,
         notify_icons=None,
+        notify_expire_time_ms=8000,
     ):
         self.handy = handy
         self.wpctl = wpctl
         self.notify_send = notify_send
         self.notify_icons = notify_icons or {}
+        self.notify_expire_time_ms = notify_expire_time_ms
+        self.notify_ids = {}
         self.gotify_url = gotify_url
         self.gotify_token_file = gotify_token_file
 
@@ -199,8 +201,15 @@ class HostExecutor:
                 3,
             )
             return {"accepted": True, "status": status}
+        if subject == "host.cmd.notify" and notification_key(body) is not None:
+            return await self.notify_replacing(body)
         if subject == "host.cmd.notify":
-            args = notify_argv(self.notify_send, body, self.notify_icons)
+            args = notify_argv(
+                self.notify_send,
+                body,
+                self.notify_icons,
+                expire_time_ms=self.notify_expire_time_ms,
+            )
         elif subject == "host.cmd.handy" and body.get("action") in ("toggle", "cancel"):
             args = [
                 self.handy,
@@ -238,6 +247,33 @@ class HostExecutor:
             await play_blip(kind)
         return {"accepted": process.returncode == 0, "returncode": process.returncode}
 
+
+    async def notify_replacing(self, body):
+        key = notification_key(body)
+        args = notify_argv(
+            self.notify_send,
+            body,
+            self.notify_icons,
+            expire_time_ms=self.notify_expire_time_ms,
+            replace_id=self.notify_ids.get(key),
+        )
+        process = await asyncio.create_subprocess_exec(
+            *args, stdout=asyncio.subprocess.PIPE
+        )
+        try:
+            stdout, _ = await asyncio.wait_for(process.communicate(), 3)
+        except BaseException:
+            if process.returncode is None:
+                process.kill()
+            await process.wait()
+            raise
+        printed = stdout.decode(errors="replace").strip()
+        self.notify_ids.pop(key, None)
+        if process.returncode == 0 and printed.isdigit() and int(printed) > 0:
+            self.notify_ids[key] = int(printed)
+            while len(self.notify_ids) > NOTIFY_IDS_MAX:
+                del self.notify_ids[next(iter(self.notify_ids))]
+        return {"accepted": process.returncode == 0, "returncode": process.returncode}
 
 async def publish(nc, subject, body):
     if not nc.is_connected:
@@ -290,11 +326,11 @@ async def serve(
     host="haze",
     port=1883,
     notify_send="notify-send",
-    deny_agents=(),
     gotify=None,
     gotify_url=None,
     gotify_token_file=None,
     notify_icons=None,
+    notify_expire_time_ms=8000,
 ):
     disconnected = asyncio.Event()
 
@@ -313,10 +349,16 @@ async def serve(
     )
     queue = asyncio.Queue(maxsize=64)
     handler = (
-        Controller(lambda s, b: request(nc, s, b), deny_agents, gotify)
+        Controller(lambda s, b: request(nc, s, b), gotify)
         if mode == "controller"
         else HostExecutor(
-            handy, wpctl, notify_send, gotify_url, gotify_token_file, notify_icons
+            handy,
+            wpctl,
+            notify_send,
+            gotify_url,
+            gotify_token_file,
+            notify_icons,
+            notify_expire_time_ms,
         )
     )
 
@@ -407,10 +449,10 @@ def main():
     parser.add_argument("--notify-send", default="notify-send")
     parser.add_argument("--notify-icon-interactive")
     parser.add_argument("--notify-icon-headless")
+    parser.add_argument("--notify-expire-time-ms", type=int, default=8000)
     parser.add_argument("--mosquitto", default="mosquitto_sub")
     parser.add_argument("--mqtt-host", default="haze")
     parser.add_argument("--mqtt-port", type=int, default=1883)
-    parser.add_argument("--deny-agent", action="append", default=[])
     parser.add_argument("--gotify", action="store_true")
     parser.add_argument("--gotify-priority", type=int, default=5)
     parser.add_argument("--gotify-alert-priority", type=int, default=7)
@@ -427,7 +469,6 @@ def main():
             args.mqtt_host,
             args.mqtt_port,
             args.notify_send,
-            args.deny_agent,
             (
                 (args.gotify_priority, args.gotify_alert_priority)
                 if args.gotify
@@ -443,6 +484,7 @@ def main():
                 )
                 if path
             },
+            args.notify_expire_time_ms,
         )
     )
 

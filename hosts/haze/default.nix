@@ -47,7 +47,7 @@
       gu = "gitui";
       p = "podman";
       v = "nvim";
-      rebuild = "sudo nixos-rebuild switch --flake ~/nix-config#$(hostname -f)";
+      rebuild = "sudo nixos-rebuild switch --flake ~/code/palekiwi/nix-config#$(hostname -f)";
     };
 
     networking.firewall.interfaces."tailscale0" = {
