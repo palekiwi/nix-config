@@ -55,6 +55,7 @@
         sb-scripts.path = "~/code/spabreaks/sb-scripts";
         terraform.path = "~/code/spabreaks/terraform";
         ai-assets.path = "~/code/spabreaks/ai-assets";
+        ai-gateway.path = "~/code/spabreaks/ai-gateway";
       };
 
       palekiwi = {
