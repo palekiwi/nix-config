@@ -105,6 +105,8 @@
         agent-egress-proxy = pkgs.runCommand "agent-egress-proxy-tests" {
           nativeBuildInputs = [
             ((pkgs.python3.override {
+              # nixpkgs marks mitmproxy broken with aioquic >= 1.3; drop this once
+              # mitmproxy supports it, as pkgs.mitmproxy does the same override.
               packageOverrides = final: prev: { aioquic = final.aioquic_1_2; };
             }).withPackages (p: [ p.mitmproxy p.pytest ]))
           ];

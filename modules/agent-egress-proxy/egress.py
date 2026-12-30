@@ -57,6 +57,7 @@ def _swap_authorization(value: str, rule: dict) -> tuple[str, str | None]:
             decoded = ""
         user, sep, password = decoded.partition(":")
         if sep and password == placeholder:
+            # Rules with basic_user (Atlassian service account) replace the client's user; others keep it.
             swapped = f"{rule.get('basic_user') or user}:{secret}".encode()
             return "ok", f"{scheme} {base64.b64encode(swapped).decode()}"
     if placeholder in value or placeholder in decoded:
