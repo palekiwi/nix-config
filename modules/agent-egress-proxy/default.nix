@@ -50,6 +50,7 @@ let
       header = headerOf r;
       methods = r.methods or null;
       paths = r.paths or null;
+      basic_user = r.basicUser or null;
     }) rules));
   interceptHosts = lib.unique (lib.concatMap (r: r.hosts) (lib.attrValues rules));
   allowHosts = "^(${lib.concatMapStringsSep "|" lib.escapeRegex interceptHosts}):443$";

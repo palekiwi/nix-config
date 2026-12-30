@@ -102,6 +102,20 @@
             builtins.toJSON (import ./hosts/pale/test-speech-bridge.nix { flake = self; })
           )
         );
+        agent-egress-proxy = pkgs.runCommand "agent-egress-proxy-tests" {
+          nativeBuildInputs = [
+            ((pkgs.python3.override {
+              # nixpkgs marks mitmproxy broken with aioquic >= 1.3; drop this once
+              # mitmproxy supports it, as pkgs.mitmproxy does the same override.
+              packageOverrides = final: prev: { aioquic = final.aioquic_1_2; };
+            }).withPackages (p: [ p.mitmproxy p.pytest ]))
+          ];
+        } ''
+          cp ${./modules/agent-egress-proxy/egress.py} egress.py
+          cp ${./modules/agent-egress-proxy/test_egress.py} test_egress.py
+          pytest -q -p no:cacheprovider test_egress.py
+          touch $out
+        '';
         agent-nats-nixos = pkgs.testers.runNixOSTest (import ./hosts/pale/test-agent-nats-nixos.nix);
       };
 
