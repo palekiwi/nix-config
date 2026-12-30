@@ -22,6 +22,13 @@
     methods = [ "GET" ];
     paths = [ "/ex/jira/f9c22791-6b2e-4605-b14a-74ca9f03a46a/rest/" ];
   };
+  confluence = {
+    secret = "atlassian/confluence/sandbox_token";
+    placeholder = "SANDBOX-PLACEHOLDER-confluence";
+    hosts = [ "api.atlassian.com" ];
+    methods = [ "GET" ];
+    paths = [ "/ex/confluence/f9c22791-6b2e-4605-b14a-74ca9f03a46a/wiki/" ];
+  };
   zai = {
     secret = "zai_coding_plan/api_key";
     placeholder = "PLACEHOLDER-zai";
