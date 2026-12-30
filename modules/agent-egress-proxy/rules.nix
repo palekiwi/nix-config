@@ -23,7 +23,7 @@
     paths = [ "/ex/jira/f9c22791-6b2e-4605-b14a-74ca9f03a46a/rest/" ];
   };
   confluence = {
-    secret = "jira/token_confluence_readonly";
+    secret = "atlassian/confluence/sandbox_token";
     placeholder = "SANDBOX-PLACEHOLDER-confluence";
     hosts = [ "api.atlassian.com" ];
     methods = [ "GET" ];
