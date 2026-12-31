@@ -510,7 +510,6 @@ class NotificationTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):
             notify_argv("notify-send", {"summary": "anything", "body": "x" * 257})
 
-
     async def test_interactive_notifications_carry_session_key(self):
         calls = []
 
@@ -539,13 +538,84 @@ class NotificationTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(ValueError):
                 notify_argv("/n", {**body, "key": key})
 
+    async def test_response_kind(self):
+        subject = "agent.evt.session-qa.settled"
+        cases = [
+            ({"response_kind": "needs_action"}, "── needs action", "critical"),
+            (
+                {"response_kind": "needs_action", "questions": 3},
+                "── needs action · 3 questions",
+                "critical",
+            ),
+            (
+                {"response_kind": "needs_action", "questions": 1},
+                "── needs action · 1 question",
+                "critical",
+            ),
+            (
+                {"response_kind": "needs_action", "questions": 0},
+                "── needs action",
+                "critical",
+            ),
+            ({"response_kind": "done", "questions": 2}, "── done", None),
+            ({"response_kind": "info"}, "── info", None),
+            ({}, "── idle", None),
+            ({"response_kind": "bogus", "questions": 2}, "── idle", None),
+            ({"response_kind": 7}, "── idle", None),
+            ({"questions": 2}, "── idle", None),
+        ]
+        for invalid in (-1, "2", True, 1.5, None):
+            cases.append(
+                (
+                    {"response_kind": "needs_action", "questions": invalid},
+                    "── needs action",
+                    "critical",
+                )
+            )
+        for fields, footer, urgency in cases:
+            with self.subTest(fields=fields):
+                result = notification(subject, event(**fields))
+                self.assertEqual(result["body"], footer)
+                self.assertEqual(result.get("urgency"), urgency)
+                args = notify_argv("/n", result)
+                self.assertIn(f"--urgency={urgency or 'normal'}", args)
+        aborted = {**event(response_kind="needs_action"), "aborted": True}
+        result = notification(subject, aborted)
+        self.assertEqual(result["body"], "── aborted")
+        self.assertNotIn("urgency", result)
+        with self.assertRaises(ValueError):
+            notify_argv("/n", {"summary": "x", "body": "", "urgency": "low"})
+
+    async def test_response_kind_gotify_priority(self):
+        calls = []
+
+        async def call(subject, payload):
+            calls.append((subject, payload))
+            return {"accepted": True}
+
+        subject = "agent.evt.session-qa.settled"
+        for gotify, fields, priority in (
+            ((5, 7, 8), {"response_kind": "needs_action"}, 8),
+            ((5, 7, 8), {"response_kind": "needs_action", "questions": 2}, 8),
+            ((5, 7), {"response_kind": "needs_action"}, 7),
+            ((5, 7, 8), {"response_kind": "done"}, 5),
+            ((5, 7, 8), {"response_kind": "info"}, 5),
+            ((5, 7, 8), {"response_kind": "bogus"}, 5),
+            ((5, 7, 8), {}, 5),
+            ((5, 7, 8), {"response_kind": "needs_action", "errored": True}, 7),
+        ):
+            with self.subTest(gotify=gotify, fields=fields):
+                calls.clear()
+                await Controller(call, gotify).handle(subject, event(**fields))
+                self.assertEqual(calls[1][1]["priority"], priority)
+
     async def test_executor_replaces_per_key(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "calls"
             executable = Path(directory) / "notify"
             executable.write_text(
                 f'#!/bin/sh\nprintf "%s\\n" "$*" >> {output}\n'
-                f'echo $(( $(wc -l < {output}) + 10 ))\n'
+                f"echo $(( $(wc -l < {output}) + 10 ))\n"
             )
             executable.chmod(0o700)
             executor = HostExecutor("handy", "wpctl", str(executable))
@@ -567,6 +637,7 @@ class NotificationTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("--replace-id=12", calls[3])
             self.assertNotIn("--print-id", calls[4])
             self.assertEqual(executor.notify_ids, {"b": 13, "a": 14})
+
 
 @unittest.skipUnless(
     shutil.which("nats-server") and shutil.which("mosquitto"), "requires brokers"
@@ -618,11 +689,7 @@ class NotificationLiveTests(LiveTests):
                 "agent.evt.session-qa.settled", json.dumps(event()).encode()
             )
             await self.nc.flush()
-            self.tasks.append(
-                asyncio.create_task(
-                    serve(self.url, "controller")
-                )
-            )
+            self.tasks.append(asyncio.create_task(serve(self.url, "controller")))
             await asyncio.sleep(0.2)
             self.assertEqual(output.read_text(), original)
             await self.nc.publish(

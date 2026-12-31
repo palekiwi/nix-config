@@ -51,6 +51,11 @@ settled; every field after `aborted` is omitted when unknown:
   publishers without the field count as interactive.
 - `turn_ms`: milliseconds since the input that began the busy period.
 - `tools`: tool calls completed in the busy period.
+- `response_kind`: how a coordinator turn ended: `needs_action` (the
+  operator must answer or decide), `done` or `info`. Any other value
+  is ignored, as if absent.
+- `questions`: number of open questions in a `needs_action` turn. Only
+  a non-negative integer counts; any other value is ignored.
 
 No assistant, prompt, tool or error text is ever carried or shown.
 
@@ -60,7 +65,18 @@ The source is shown by the desktop icon, the status by text in the
 footer, the last body line. The title carries no status.
 
 The status is the state the settled event reports: `idle`, or
-`aborted`, `error` or `aborted, error`. It is passed through as
+`aborted`, `error` or `aborted, error`. An event that is neither aborted
+nor errored and carries a valid `response_kind` shows it instead of
+`idle`:
+
+- `needs_action`: `needs action`, or `needs action · N questions`
+  (`1 question`) when `questions` is positive. The desktop notification
+  is sent with urgency critical (`urgency: critical` on
+  `host.cmd.notify`; the executor accepts `normal` or `critical`, default
+  normal) and Gotify uses `actionPriority`.
+- `done`, `info`: `done` / `info`; urgency and Gotify priority as idle.
+
+Aborted or errored status wins over `response_kind`. It is passed through as
 reported; no other label is invented. `idle` never claims task success.
 Error is shown for `errored: true` and, for older events, an `error`
 field, `state: error` or `stopReason: error`, without exposing error
@@ -174,8 +190,9 @@ a valid settled event:
 For a qualifying event the controller publishes `host.cmd.notify
 {summary, body, source, id, ts}` and then `host.cmd.gotify {title, message,
 priority, id, ts}`; title and message are the same summary and body.
-Priority is `priority` (default 5) for a normal idle and `alertPriority`
-(default 7) when the event is aborted or errored. Each command is sent
+Priority is `priority` (default 5) for a normal idle, `alertPriority`
+(default 7) when the event is aborted or errored, and `actionPriority`
+(default 8) for a `needs_action` turn that is neither. Each command is sent
 even if the other fails; any failed or rejected command makes the
 controller report `accepted: false` with `reason: RuntimeError` on
 `cube.evt.controller.result` and print e.g. `cube controller:
@@ -203,14 +220,16 @@ enabled.
 Options under `programs.local-tts.cubeControl.gotify`:
 
 - `enable` (default false; pale sets it in `home/users/pl/pale.nix`):
-  passes `--gotify --gotify-priority <n> --gotify-alert-priority <n>` to
+  passes `--gotify --gotify-priority <n> --gotify-alert-priority <n>
+  --gotify-action-priority <n>` to
   agent-controller and `--gotify-url <url> --gotify-token-file <path>`
   to cube-host-executor.
 - `url` (default `http://haze:8780`): Gotify base URL, the same server
   acuity on pale posts to.
 - `tokenFile` (default `/run/secrets/gotify/token`): the existing sops
   secret `gotify/token`, owned by `pl` on pale. No new secret.
-- `priority` (default 5) and `alertPriority` (default 7), 0-10.
+- `priority` (default 5), `alertPriority` (default 7) and
+  `actionPriority` (default 8), 0-10.
 
 ## Bounds and execution
 

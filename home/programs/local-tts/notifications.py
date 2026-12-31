@@ -6,6 +6,8 @@ import unicodedata
 import urllib.request
 
 SOURCES = ("interactive", "headless")
+RESPONSE_KINDS = ("needs_action", "done", "info")
+URGENCIES = ("normal", "critical")
 
 
 def label(value, limit=80):
@@ -67,6 +69,29 @@ def status_of(body):
     return status
 
 
+def response_of(body):
+    kind = body.get("response_kind")
+    if kind not in RESPONSE_KINDS:
+        return None, 0
+    questions = body.get("questions")
+    if type(questions) is not int or questions < 0:
+        questions = 0
+    return kind, questions
+
+
+def response_label(body):
+    kind, questions = response_of(body)
+    if kind == "needs_action":
+        if questions:
+            return f"needs action · {questions} question{'s' if questions != 1 else ''}"
+        return "needs action"
+    return kind
+
+
+def needs_action(body):
+    return not status_of(body) and response_of(body)[0] == "needs_action"
+
+
 def is_interactive(body):
     return (
         body.get("session_kind", "interactive") == "interactive"
@@ -88,7 +113,7 @@ def notification(subject, body):
         or type(body.get("aborted")) is not bool
     ):
         raise ValueError("invalid settled event")
-    status = ", ".join(status_of(body)) or "idle"
+    status = ", ".join(status_of(body)) or response_label(body) or "idle"
     if "agent" in body:
         source = "headless"
         name = agent_of(body) or label(sid)
@@ -109,11 +134,14 @@ def notification(subject, body):
             label(body.get("session_description")),
             f"── {status} · {tmux_session}" if tmux_session else f"── {status}",
         ]
-    return {
+    result = {
         "summary": name[:100],
         "body": "\n".join(filter(None, parts))[:256],
         "source": source,
     }
+    if needs_action(body):
+        result["urgency"] = "critical"
+    return result
 
 
 def valid(summary, text):
@@ -134,18 +162,24 @@ def notification_key(body):
         raise ValueError("invalid notification key")
     return key
 
+
 def notify_argv(executable, body, icons=None, expire_time_ms=8000, replace_id=None):
     summary = body.get("summary")
     text = body.get("body")
     source = body.get("source")
-    if not valid(summary, text) or source not in (None, *SOURCES):
+    urgency = body.get("urgency", "normal")
+    if (
+        not valid(summary, text)
+        or source not in (None, *SOURCES)
+        or urgency not in URGENCIES
+    ):
         raise ValueError("invalid notification")
     keyed = notification_key(body) is not None
     icon = (icons or {}).get(source)
     return [
         executable,
         "--app-name=Agent controller",
-        "--urgency=normal",
+        f"--urgency={urgency}",
         f"--expire-time={0 if source == 'interactive' else expire_time_ms}",
         *([f"--icon={icon}"] if icon else []),
         *(["--print-id"] if keyed else []),
