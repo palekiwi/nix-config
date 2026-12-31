@@ -53,6 +53,11 @@ in
         default = 7;
         description = "Gotify priority for an aborted or errored idle notification.";
       };
+      actionPriority = lib.mkOption {
+        type = lib.types.ints.between 0 10;
+        default = 8;
+        description = "Gotify priority for a turn that settled needing operator action.";
+      };
     };
     backend = lib.mkOption {
       type = lib.types.enum [
@@ -177,6 +182,8 @@ in
                   (toString gotify.priority)
                   "--gotify-alert-priority"
                   (toString gotify.alertPriority)
+                  "--gotify-action-priority"
+                  (toString gotify.actionPriority)
                 ]
                 ++ lib.optionals (name == "cube-relay") [
                   "--mosquitto"

@@ -9,8 +9,9 @@ import uuid
 
 import nats
 from notifications import (
-    is_interactive,
     gotify_message,
+    is_interactive,
+    needs_action,
     notification,
     notification_key,
     notify_argv,
@@ -124,14 +125,21 @@ class Controller(CubeController):
                 payload["key"] = body["sid"]
             commands = [("host.cmd.notify", payload)]
             if self.gotify and "agent" not in body:
-                priority, alert_priority = self.gotify
+                priority, alert_priority, *rest = self.gotify
+                action_priority = rest[0] if rest else alert_priority
                 commands.append(
                     (
                         "host.cmd.gotify",
                         {
                             "title": payload["summary"],
                             "message": payload["body"],
-                            "priority": alert_priority if status_of(body) else priority,
+                            "priority": (
+                                alert_priority
+                                if status_of(body)
+                                else action_priority
+                                if needs_action(body)
+                                else priority
+                            ),
                         },
                     )
                 )
@@ -247,7 +255,6 @@ class HostExecutor:
             await play_blip(kind)
         return {"accepted": process.returncode == 0, "returncode": process.returncode}
 
-
     async def notify_replacing(self, body):
         key = notification_key(body)
         args = notify_argv(
@@ -274,6 +281,7 @@ class HostExecutor:
             while len(self.notify_ids) > NOTIFY_IDS_MAX:
                 del self.notify_ids[next(iter(self.notify_ids))]
         return {"accepted": process.returncode == 0, "returncode": process.returncode}
+
 
 async def publish(nc, subject, body):
     if not nc.is_connected:
@@ -456,6 +464,7 @@ def main():
     parser.add_argument("--gotify", action="store_true")
     parser.add_argument("--gotify-priority", type=int, default=5)
     parser.add_argument("--gotify-alert-priority", type=int, default=7)
+    parser.add_argument("--gotify-action-priority", type=int, default=8)
     parser.add_argument("--gotify-url")
     parser.add_argument("--gotify-token-file", default="/run/secrets/gotify/token")
     args = parser.parse_args()
@@ -470,7 +479,11 @@ def main():
             args.mqtt_port,
             args.notify_send,
             (
-                (args.gotify_priority, args.gotify_alert_priority)
+                (
+                    args.gotify_priority,
+                    args.gotify_alert_priority,
+                    args.gotify_action_priority,
+                )
                 if args.gotify
                 else None
             ),
